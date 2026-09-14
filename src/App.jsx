@@ -21,18 +21,21 @@ import ProtectedRoute from '@/components/routing/ProtectedRoute'
 import AdminLogin from '@/pages/admin/AdminLogin'
 import AdminOverview from '@/pages/admin/AdminOverview'
 import AdminProducts from '@/pages/admin/AdminProducts'
+import AdminProductForm from '@/pages/admin/AdminProductForm'
 import AdminCategories from '@/pages/admin/AdminCategories'
 import AdminOrders from '@/pages/admin/AdminOrders'
 import AdminCustomers from '@/pages/admin/AdminCustomers'
 import AdminCoupons from '@/pages/admin/AdminCoupons'
 import AdminSettings from '@/pages/admin/AdminSettings'
+import AdminProtectedRoute from '@/components/routing/AdminProtectedRoute'
 
 /**
  * شجرة الراوتس الكاملة للمشروع.
  *
  * ملاحظات مهمة:
- * - حماية راوتس /admin (Admin-only) سيتم تفعيلها فعليًا في PHASE 11
- *   بعد بناء نظام المصادقة والصلاحيات في PHASE 7 و PHASE 8.
+ * - حماية راوتس /admin (Admin-only) مفعّلة فعليًا عبر
+ *   AdminProtectedRoute (PHASE 11)، وتتحقق من profiles.role = 'admin'
+ *   وليس مجرد تسجيل الدخول.
  * - حماية راوتس المستخدم المسجّل (Profile / Orders) مفعّلة فعليًا
  *   عبر ProtectedRoute (PHASE 7). المفضلة تبقى متاحة للزوّار أيضًا
  *   (تُحفظ محليًا حتى بدون تسجيل دخول).
@@ -78,9 +81,18 @@ function App() {
 
       {/* Admin */}
       <Route path="/admin/login" element={<AdminLogin />} />
-      <Route path="/admin" element={<AdminLayout />}>
+      <Route
+        path="/admin"
+        element={
+          <AdminProtectedRoute>
+            <AdminLayout />
+          </AdminProtectedRoute>
+        }
+      >
         <Route index element={<AdminOverview />} />
         <Route path="products" element={<AdminProducts />} />
+        <Route path="products/new" element={<AdminProductForm />} />
+        <Route path="products/:id/edit" element={<AdminProductForm />} />
         <Route path="categories" element={<AdminCategories />} />
         <Route path="orders" element={<AdminOrders />} />
         <Route path="customers" element={<AdminCustomers />} />
