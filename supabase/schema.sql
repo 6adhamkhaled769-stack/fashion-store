@@ -646,3 +646,38 @@ create policy "store_settings_admin_update" on public.store_settings
 -- =====================================================================
 -- نهاية الملف
 -- =====================================================================
+
+
+-- =====================================================================
+-- 7) إضافة PHASE 10 — خصم المخزون تلقائيًا عند إنشاء طلب
+-- =====================================================================
+-- هذا الجزء إضافي وآمن لإعادة التشغيل (CREATE OR REPLACE / DROP IF
+-- EXISTS) — يمكن تشغيله بمفرده في SQL Editor حتى لو سبق وشغّلتِ باقي
+-- هذا الملف من قبل (PHASE 8). لا يمسّ أي جدول أو بيانات موجودة.
+--
+-- لماذا Trigger وليس تحديث من الواجهة مباشرة؟ لأن سياسات RLS تمنع
+-- عمدًا أي مستخدم عادي (حتى المسجَّل) من تعديل عمود stock في
+-- product_variants (انظر 6.4) — وهذا صحيح أمنيًا (لا نثق بالعميل في
+-- تعديل مخزونه بنفسه). الحل الصحيح: SECURITY DEFINER trigger يعمل
+-- بصلاحيات النظام بعد إدراج كل سطر طلب (order_items) فيخصم الكمية
+-- تلقائيًا من نفس الـ variant، بغض النظر عمّن أنشأ الطلب (زائر أو
+-- مسجَّل)، ودون أي صلاحية إضافية مطلوبة من جهة الواجهة.
+create or replace function public.decrement_variant_stock()
+returns trigger as $$
+begin
+  if new.variant_id is not null then
+    update public.product_variants
+    set stock = greatest(stock - new.quantity, 0)
+    where id = new.variant_id;
+  end if;
+  return new;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+drop trigger if exists trg_decrement_variant_stock on public.order_items;
+create trigger trg_decrement_variant_stock
+  after insert on public.order_items
+  for each row execute function public.decrement_variant_stock();
+
+comment on function public.decrement_variant_stock() is
+  'يخصم المخزون تلقائيًا من product_variants عند إضافة سطر طلب جديد. لا يُعيد المخزون تلقائيًا عند إلغاء الطلب حاليًا — إعادة المخزون عند الإلغاء تحتاج قرارًا تجاريًا (يُترَك للأدمن يدويًا من PHASE 12 حاليًا).';

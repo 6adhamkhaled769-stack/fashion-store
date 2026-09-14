@@ -1,9 +1,11 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useAuth } from '@/context/AuthContext'
+import * as wishlistService from '@/services/wishlistService'
 
 const WishlistContext = createContext(null)
 const STORAGE_KEY = 'fashion-store:wishlist'
 
-function readInitialWishlist() {
+function readLocalWishlist() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     return raw ? JSON.parse(raw) : []
@@ -12,35 +14,89 @@ function readInitialWishlist() {
   }
 }
 
+function writeLocalWishlist(items) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
+  } catch {
+    // تجاهل أخطاء التخزين
+  }
+}
+
 /**
- * WishlistProvider — يدير قائمة المفضلة (نسخة مختصرة من بيانات كل
- * منتج تكفي لعرضه في صفحة /wishlist بدون إعادة الطلب من الخادم)،
- * محفوظة في localStorage.
- *
- * TODO(PHASE 7/9): عند تسجيل الدخول، يمكن مزامنة هذه القائمة مع
- * جدول `wishlist`/`wishlist_items` في Supabase بدل الاعتماد فقط على
- * التخزين المحلي.
+ * WishlistProvider — نفس منطق CartContext المزدوج (PHASE 9D):
+ * localStorage للزائر، Supabase (wishlist/wishlist_items) للمستخدم
+ * المسجَّل، مع دمج تلقائي لمرة واحدة عند تسجيل الدخول.
  */
 export function WishlistProvider({ children }) {
-  const [items, setItems] = useState(readInitialWishlist)
+  const { user, isAuthenticated, isInitializing } = useAuth()
+  const [items, setItems] = useState([])
+  const hasMergedRef = useRef(false)
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
-    } catch {
-      // تجاهل أخطاء التخزين
+    if (isInitializing) return undefined
+    let cancelled = false
+
+    async function loadForUser() {
+      if (!hasMergedRef.current) {
+        const localItems = readLocalWishlist()
+        if (localItems.length > 0) {
+          await wishlistService.mergeLocalWishlistIntoRemote(user.id, localItems)
+          writeLocalWishlist([])
+        }
+        hasMergedRef.current = true
+      }
+      const remoteItems = await wishlistService.getWishlistItems(user.id)
+      if (!cancelled) setItems(remoteItems)
     }
-  }, [items])
+
+    if (isAuthenticated) {
+      loadForUser()
+    } else {
+      hasMergedRef.current = false
+      setItems(readLocalWishlist())
+    }
+
+    return () => {
+      cancelled = true
+    }
+  }, [isAuthenticated, isInitializing, user?.id])
+
+  useEffect(() => {
+    if (!isAuthenticated) writeLocalWishlist(items)
+  }, [items, isAuthenticated])
 
   function isInWishlist(productId) {
     return items.some((i) => i.id === productId)
   }
 
-  function toggleItem(product) {
-    setItems((prev) => {
-      if (prev.some((i) => i.id === product.id)) {
-        return prev.filter((i) => i.id !== product.id)
+  async function toggleItem(product) {
+    const alreadyIn = items.some((i) => i.id === product.id)
+
+    if (isAuthenticated) {
+      if (alreadyIn) {
+        await wishlistService.removeWishlistItem(user.id, product.id)
+        setItems((prev) => prev.filter((i) => i.id !== product.id))
+      } else {
+        await wishlistService.addWishlistItem(user.id, product.id)
+        setItems((prev) => [
+          ...prev,
+          {
+            id: product.id,
+            slug: product.slug,
+            name: product.name,
+            image: product.images?.[0] ?? product.image,
+            price: product.price,
+            oldPrice: product.oldPrice ?? null,
+            category: product.category,
+            inStock: product.inStock,
+          },
+        ])
       }
+      return
+    }
+
+    setItems((prev) => {
+      if (alreadyIn) return prev.filter((i) => i.id !== product.id)
       return [
         ...prev,
         {
@@ -57,14 +113,17 @@ export function WishlistProvider({ children }) {
     })
   }
 
-  function removeItem(productId) {
+  async function removeItem(productId) {
+    if (isAuthenticated) {
+      await wishlistService.removeWishlistItem(user.id, productId)
+    }
     setItems((prev) => prev.filter((i) => i.id !== productId))
   }
 
   const value = useMemo(
     () => ({ items, count: items.length, isInWishlist, toggleItem, removeItem }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [items]
+    [items, isAuthenticated]
   )
 
   return <WishlistContext.Provider value={value}>{children}</WishlistContext.Provider>

@@ -22,7 +22,7 @@ const DETAIL_SELECT = `
   id, slug, name, description, price, old_price, is_new, created_at,
   category:categories ( name, slug ),
   product_images ( url, sort_order ),
-  product_variants ( size, color_name, color_hex, stock )
+  product_variants ( id, size, color_name, color_hex, stock )
 `
 
 const DEFAULT_CARE_TEXT =
@@ -84,6 +84,15 @@ function mapRowToDetailProduct(row) {
     description: row.description ?? '',
     colors: [...colorsMap.values()],
     sizes,
+    // القائمة الخام — تُستخدَم لتحديد variantId الدقيق (مقاس+لون
+    // معيّنَين) عند الإضافة للسلة، حتى يُخصَم من المخزون الصحيح لاحقًا.
+    variants: variants.map((v) => ({
+      id: v.id,
+      size: v.size,
+      colorName: v.color_name,
+      colorHex: v.color_hex,
+      stock: v.stock,
+    })),
     inStock: stockCount > 0,
     stockCount,
     care: DEFAULT_CARE_TEXT,

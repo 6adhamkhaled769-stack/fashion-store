@@ -71,6 +71,6 @@ npm run preview
 - [x] PHASE 9A — الاتصال الأساسي + هوية المتجر (Store Settings) من Supabase
 - [x] PHASE 9B — الأصناف والمنتجات (Home + Products + Product Details) من Supabase
 - [x] PHASE 9C — المصادقة (Authentication) عبر Supabase Auth الحقيقي
-- [ ] PHASE 9D — السلة والمفضلة (Cart + Wishlist) من Supabase
-- [ ] PHASE 10 وما بعدها...
+- [x] PHASE 9D — السلة والمفضلة (Cart + Wishlist) من Supabase مع دمج تلقائي عند تسجيل الدخول
+- [ ] PHASE 10 — Checkout + Orders
 

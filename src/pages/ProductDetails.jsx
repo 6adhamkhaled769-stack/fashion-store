@@ -70,7 +70,22 @@ export default function ProductDetails() {
       toast.error('من فضلك اختاري المقاس أولًا')
       return
     }
-    addItem(product, { size: selectedSize, color: selectedColor, quantity })
+
+    // نحدّد الـ variant الدقيق (مقاس+لون) من القائمة الخام حتى يُخصَم
+    // المخزون الصحيح لاحقًا عند إتمام الطلب — منتجات بلا ألوان
+    // (كالأحذية بمقاس فقط) تُطابَق بالمقاس وحده.
+    const matchedVariant = product.variants?.find(
+      (v) =>
+        (v.size ?? null) === (selectedSize ?? null) &&
+        (v.colorName ?? null) === (selectedColor?.name ?? null)
+    )
+
+    addItem(product, {
+      size: selectedSize,
+      color: selectedColor,
+      quantity,
+      variantId: matchedVariant?.id ?? null,
+    })
     toast.success('تمت الإضافة للسلة')
   }
 

@@ -1,9 +1,11 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useAuth } from '@/context/AuthContext'
+import * as cartService from '@/services/cartService'
 
 const CartContext = createContext(null)
 const STORAGE_KEY = 'fashion-store:cart'
 
-function readInitialCart() {
+function readLocalCart() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     return raw ? JSON.parse(raw) : []
@@ -12,37 +14,92 @@ function readInitialCart() {
   }
 }
 
-function lineKey(item) {
-  return [item.productId, item.size ?? '-', item.color?.hex ?? '-'].join('|')
+function writeLocalCart(items) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
+  } catch {
+    // تجاهل أخطاء التخزين (وضع تصفح خاص مثلاً)
+  }
+}
+
+function localLineKey(item) {
+  return [item.productId, item.variantId ?? item.size ?? '-', item.color?.hex ?? '-'].join('|')
 }
 
 /**
- * CartProvider — يدير محتوى سلة التسوق (منتج + مقاس + لون + كمية)
- * ويحفظها في localStorage حتى تبقى موجودة بعد إغلاق المتصفح.
+ * CartProvider — يدير سلة التسوق بمنطق مزدوج (PHASE 9D):
  *
- * كل عنصر في السلة يُميَّز بمفتاح مركّب (منتج+مقاس+لون) — يعني نفس
- * المنتج بمقاسين مختلفين يظهر كسطرين منفصلين في السلة، بما يطابق
- * منطق متاجر الملابس الحقيقية (كل Variant له مخزون مستقل).
+ * - **زائر غير مسجَّل**: localStorage بالكامل، مثل PHASE 6 تمامًا.
+ * - **مستخدم مسجَّل**: مصدر الحقيقة هو جدولا cart/cart_items في
+ *   Supabase مباشرة — تُقرأ وتُعدَّل عبر cartService.
+ * - **لحظة تسجيل الدخول**: أي منتجات كانت موجودة في السلة المحلية
+ *   (قبل الدخول) تُدمَج تلقائيًا في السلة البعيدة (بدل أن تُفقَد)، ثم
+ *   تُمسَح من localStorage.
  *
- * TODO(PHASE 10): عند بناء الـ Checkout الفعلي، سيُقرأ محتوى هذا
- * الـ Context لإنشاء الطلب (orders/order_items) في Supabase. وإذا
- * سجّل المستخدم دخوله لاحقًا (PHASE 7) يمكن مزامنة السلة مع جدول
- * `cart`/`cart_items` بدل الاعتماد على localStorage فقط.
+ * واجهة useCart() (items/itemCount/subtotal/addItem/...) لم تتغيّر
+ * عن PHASE 6، فلم تحتج صفحات Cart/ProductDetails أي تعديل جوهري.
  */
 export function CartProvider({ children }) {
-  const [items, setItems] = useState(readInitialCart)
+  const { user, isAuthenticated, isInitializing } = useAuth()
+  const [items, setItems] = useState([])
+  const [isSyncing, setIsSyncing] = useState(false)
+  const hasMergedRef = useRef(false)
 
+  // تحميل/تبديل مصدر البيانات عند تغيّر حالة تسجيل الدخول
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
-    } catch {
-      // تجاهل أخطاء التخزين (وضع تصفح خاص مثلاً)
-    }
-  }, [items])
+    if (isInitializing) return undefined
+    let cancelled = false
 
-  function addItem(product, { size, color, quantity = 1 } = {}) {
+    async function loadForGuest() {
+      setItems(readLocalCart())
+    }
+
+    async function loadForUser() {
+      setIsSyncing(true)
+      try {
+        // دمج لمرة واحدة فقط لكل جلسة تسجيل دخول (وليس عند كل تحديث)
+        if (!hasMergedRef.current) {
+          const localItems = readLocalCart()
+          if (localItems.length > 0) {
+            await cartService.mergeLocalCartIntoRemote(user.id, localItems)
+            writeLocalCart([])
+          }
+          hasMergedRef.current = true
+        }
+        const remoteItems = await cartService.getCartItems(user.id)
+        if (!cancelled) setItems(remoteItems)
+      } finally {
+        if (!cancelled) setIsSyncing(false)
+      }
+    }
+
+    if (isAuthenticated) {
+      loadForUser()
+    } else {
+      hasMergedRef.current = false
+      loadForGuest()
+    }
+
+    return () => {
+      cancelled = true
+    }
+  }, [isAuthenticated, isInitializing, user?.id])
+
+  // حفظ محلي فقط في وضع الزائر
+  useEffect(() => {
+    if (!isAuthenticated) writeLocalCart(items)
+  }, [items, isAuthenticated])
+
+  async function addItem(product, { size, color, quantity = 1, variantId = null } = {}) {
+    if (isAuthenticated) {
+      await cartService.addCartItem(user.id, { productId: product.id, variantId, quantity })
+      setItems(await cartService.getCartItems(user.id))
+      return
+    }
+
     const newLine = {
       productId: product.id,
+      variantId,
       slug: product.slug,
       name: product.name,
       image: product.images?.[0] ?? product.image,
@@ -52,32 +109,45 @@ export function CartProvider({ children }) {
       color: color ?? null,
       quantity,
     }
-    const key = lineKey(newLine)
+    const key = localLineKey(newLine)
 
     setItems((prev) => {
-      const existing = prev.find((i) => lineKey(i) === key)
+      const existing = prev.find((i) => localLineKey(i) === key)
       if (existing) {
-        return prev.map((i) => (lineKey(i) === key ? { ...i, quantity: i.quantity + quantity } : i))
+        return prev.map((i) => (localLineKey(i) === key ? { ...i, quantity: i.quantity + quantity } : i))
       }
-      return [...prev, newLine]
+      return [...prev, { ...newLine, key }]
     })
   }
 
-  function removeItem(key) {
-    setItems((prev) => prev.filter((i) => lineKey(i) !== key))
+  async function removeItem(key) {
+    if (isAuthenticated) {
+      await cartService.removeCartItem(key)
+      setItems((prev) => prev.filter((i) => i.key !== key))
+      return
+    }
+    setItems((prev) => prev.filter((i) => (i.key ?? localLineKey(i)) !== key))
   }
 
-  function updateQuantity(key, quantity) {
+  async function updateQuantity(key, quantity) {
     if (quantity < 1) return
-    setItems((prev) => prev.map((i) => (lineKey(i) === key ? { ...i, quantity } : i)))
+    if (isAuthenticated) {
+      await cartService.updateCartItemQuantity(key, quantity)
+      setItems((prev) => prev.map((i) => (i.key === key ? { ...i, quantity } : i)))
+      return
+    }
+    setItems((prev) => prev.map((i) => ((i.key ?? localLineKey(i)) === key ? { ...i, quantity } : i)))
   }
 
-  function clearCart() {
+  async function clearCart() {
+    if (isAuthenticated) {
+      await cartService.clearCart(user.id)
+    }
     setItems([])
   }
 
   const value = useMemo(() => {
-    const itemsWithKey = items.map((i) => ({ ...i, key: lineKey(i) }))
+    const itemsWithKey = items.map((i) => ({ ...i, key: i.key ?? localLineKey(i) }))
     const itemCount = items.reduce((sum, i) => sum + i.quantity, 0)
     const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0)
     const totalSavings = items.reduce(
@@ -90,13 +160,14 @@ export function CartProvider({ children }) {
       itemCount,
       subtotal,
       totalSavings,
+      isSyncing,
       addItem,
       removeItem,
       updateQuantity,
       clearCart,
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items])
+  }, [items, isSyncing, isAuthenticated])
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }
