@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabaseClient'
+import { getProductImages, deleteImage } from '@/services/productImagesService'
 
 /**
  * adminProductsService — عمليات المنتجات من جهة لوحة التحكم فقط.
@@ -67,12 +68,17 @@ export async function toggleProductFlag(id, field, value) {
 }
 
 /**
- * deleteProduct — يحذف المنتج (وتحذف صوره ومتغيّراته تلقائيًا بفضل
- * on delete cascade في schema.sql). سطور order_items القديمة التي
- * تشير لهذا المنتج تبقى محفوظة تاريخيًا (product_id تتحول لـ NULL
- * بفضل on delete set null)، فلا تُفقد بيانات الطلبات السابقة.
+ * deleteProduct — يحذف صور المنتج من Storage أولًا (لأن حذف الصف من
+ * القاعدة وحده لا يحذف الملف الفعلي من التخزين)، ثم يحذف المنتج
+ * نفسه — فتُحذف صفوف product_images و product_variants تلقائيًا
+ * بفضل on delete cascade في schema.sql. سطور order_items القديمة
+ * التي تشير لهذا المنتج تبقى محفوظة تاريخيًا (product_id تتحول لـ
+ * NULL بفضل on delete set null)، فلا تُفقد بيانات الطلبات السابقة.
  */
 export async function deleteProduct(id) {
+  const images = await getProductImages(id)
+  await Promise.all(images.map((img) => deleteImage(img.id, img.url).catch(() => {})))
+
   const { error } = await supabase.from('products').delete().eq('id', id)
   if (error) throw new Error('تعذّر حذف المنتج')
 }
@@ -87,12 +93,14 @@ export async function getProductForEdit(id) {
     .select(`
       id, slug, name, description, category_id, price, old_price,
       is_featured, is_new, is_best_seller, is_active,
-      product_variants ( id, size, color_name, color_hex, sku, stock )
+      product_variants ( id, size, color_name, color_hex, sku, stock ),
+      product_images ( id, url, sort_order )
     `)
     .eq('id', id)
     .single()
 
   if (error) return null
+  data.product_images = (data.product_images ?? []).sort((a, b) => a.sort_order - b.sort_order)
   return data
 }
 

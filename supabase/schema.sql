@@ -681,3 +681,63 @@ create trigger trg_decrement_variant_stock
 
 comment on function public.decrement_variant_stock() is
   'يخصم المخزون تلقائيًا من product_variants عند إضافة سطر طلب جديد. لا يُعيد المخزون تلقائيًا عند إلغاء الطلب حاليًا — إعادة المخزون عند الإلغاء تحتاج قرارًا تجاريًا (يُترَك للأدمن يدويًا من PHASE 12 حاليًا).';
+
+
+-- =====================================================================
+-- 8) إضافة PHASE 12 — Storage bucket لصور المنتجات
+-- =====================================================================
+-- آمن لإعادة التشغيل. يمكن تنفيذه بمفرده في SQL Editor.
+--
+-- الـ bucket عام للقراءة (public read) — أي زائر للمتجر يحتاج يشوف
+-- صور المنتجات بدون تسجيل دخول، وهذا طبيعي وآمن (الصور ليست بيانات
+-- حساسة). لكن الكتابة (رفع/تعديل/حذف) مقصورة على is_admin() فقط،
+-- بنفس منطق باقي سياسات RLS في هذا الملف.
+
+insert into storage.buckets (id, name, public)
+values ('product-images', 'product-images', true)
+on conflict (id) do nothing;
+
+drop policy if exists "product_images_public_read" on storage.objects;
+create policy "product_images_public_read" on storage.objects
+  for select using (bucket_id = 'product-images');
+
+drop policy if exists "product_images_admin_insert" on storage.objects;
+create policy "product_images_admin_insert" on storage.objects
+  for insert with check (bucket_id = 'product-images' and public.is_admin());
+
+drop policy if exists "product_images_admin_update" on storage.objects;
+create policy "product_images_admin_update" on storage.objects
+  for update using (bucket_id = 'product-images' and public.is_admin());
+
+drop policy if exists "product_images_admin_delete" on storage.objects;
+create policy "product_images_admin_delete" on storage.objects
+  for delete using (bucket_id = 'product-images' and public.is_admin());
+
+
+-- =====================================================================
+-- 8) إضافة PHASE 12C — Storage bucket لصور المنتجات
+-- =====================================================================
+-- آمن لإعادة التشغيل (ON CONFLICT / DROP POLICY IF EXISTS). يمكن
+-- تشغيل هذا القسم بمفرده في SQL Editor حتى لو سبق تشغيل باقي الملف.
+--
+-- Bucket عام للقراءة (أي زائر يشوف صور المنتجات بدون تسجيل دخول —
+-- طبيعي لمتجر إلكتروني)، لكن الكتابة (رفع/تعديل/حذف) للأدمن فقط.
+insert into storage.buckets (id, name, public)
+values ('product-images', 'product-images', true)
+on conflict (id) do nothing;
+
+drop policy if exists "product_images_public_read" on storage.objects;
+create policy "product_images_public_read" on storage.objects
+  for select using (bucket_id = 'product-images');
+
+drop policy if exists "product_images_admin_insert" on storage.objects;
+create policy "product_images_admin_insert" on storage.objects
+  for insert with check (bucket_id = 'product-images' and public.is_admin());
+
+drop policy if exists "product_images_admin_update" on storage.objects;
+create policy "product_images_admin_update" on storage.objects
+  for update using (bucket_id = 'product-images' and public.is_admin());
+
+drop policy if exists "product_images_admin_delete" on storage.objects;
+create policy "product_images_admin_delete" on storage.objects
+  for delete using (bucket_id = 'product-images' and public.is_admin());

@@ -5,9 +5,11 @@ import toast from 'react-hot-toast'
 import Button from '@/components/ui/Button'
 import Toggle from '@/components/ui/Toggle'
 import VariantsEditor from '@/components/admin/VariantsEditor'
+import ImagesEditor from '@/components/admin/ImagesEditor'
 import {
   getAllCategoriesForAdmin, getProductForEdit, saveProduct, slugify,
 } from '@/services/adminProductsService'
+import { getProductImages } from '@/services/productImagesService'
 
 const inputClass =
   'h-11 w-full rounded-[3px] border border-[var(--color-border)] bg-transparent px-3 text-sm outline-none focus-visible:border-[var(--color-secondary)]'
@@ -25,9 +27,10 @@ const EMPTY_FORM = {
 }
 
 /**
- * AdminProductForm — إضافة/تعديل منتج (PHASE 12، الجزء 2/3).
- * رفع الصور (product_images + Supabase Storage) سيُضاف في الجزء 3/3
- * — حاليًا المنتج يُحفظ ببياناته الأساسية ومتغيّراته فقط.
+ * AdminProductForm — إضافة/تعديل منتج (PHASE 12، الجزء 3/3، مكتملة).
+ * رفع الصور فعلي عبر Supabase Storage (ImagesEditor) — متاح فقط بعد
+ * حفظ بيانات المنتج الأساسية أول مرة (المنتج الجديد يُحفظ، ثم تُفتح
+ * الصفحة تلقائيًا في وضع التعديل لإضافة الصور).
  */
 export default function AdminProductForm() {
   const { id } = useParams()
@@ -37,6 +40,7 @@ export default function AdminProductForm() {
   const [categories, setCategories] = useState([])
   const [form, setForm] = useState(EMPTY_FORM)
   const [variants, setVariants] = useState([{ key: 'initial', size: 'مقاس واحد', colorName: '', colorHex: '', sku: '', stock: 0 }])
+  const [images, setImages] = useState([])
   const [slugEdited, setSlugEdited] = useState(false)
   const [errors, setErrors] = useState({})
   const [isLoading, setIsLoading] = useState(isEditMode)
@@ -77,6 +81,9 @@ export default function AdminProductForm() {
             ? data.product_variants.map((v) => ({ id: v.id, size: v.size ?? '', colorName: v.color_name ?? '', colorHex: v.color_hex ?? '', sku: v.sku ?? '', stock: v.stock }))
             : [{ key: 'initial', size: 'مقاس واحد', colorName: '', colorHex: '', sku: '', stock: 0 }]
         )
+        getProductImages(id).then((imgs) => {
+          if (!cancelled) setImages(imgs)
+        })
       })
       .catch(() => setLoadError('تعذّر تحميل بيانات المنتج'))
       .finally(() => {
@@ -114,7 +121,7 @@ export default function AdminProductForm() {
 
     setIsSaving(true)
     try {
-      await saveProduct({
+      const savedId = await saveProduct({
         id: isEditMode ? id : undefined,
         product: {
           name: form.name.trim(),
@@ -129,8 +136,14 @@ export default function AdminProductForm() {
         },
         variants,
       })
-      toast.success(isEditMode ? 'تم حفظ التعديلات' : 'تم إنشاء المنتج')
-      navigate('/admin/products')
+
+      if (isEditMode) {
+        toast.success('تم حفظ التعديلات')
+        navigate('/admin/products')
+      } else {
+        toast.success('تم إنشاء المنتج — أضيفي صوره دلوقتي')
+        navigate(`/admin/products/${savedId}/edit`, { replace: true })
+      }
     } catch (err) {
       toast.error(err.message)
     } finally {
@@ -227,6 +240,14 @@ export default function AdminProductForm() {
           <label htmlFor="description" className="mb-1.5 block text-sm font-medium">الوصف</label>
           <textarea id="description" rows={4} value={form.description} onChange={(e) => updateField('description', e.target.value)} className={inputClass + ' h-auto resize-none py-2.5'} />
         </div>
+
+        {isEditMode ? (
+          <ImagesEditor productId={id} images={images} onChange={setImages} />
+        ) : (
+          <p className="rounded-[var(--radius-sm)] border border-dashed border-[var(--color-border)] p-4 text-center text-xs text-[var(--color-text-muted)]">
+            احفظي بيانات المنتج الأساسية أولًا، وبعدها هتقدري تضيفي الصور.
+          </p>
+        )}
 
         <div>
           <VariantsEditor variants={variants} onChange={setVariants} />
