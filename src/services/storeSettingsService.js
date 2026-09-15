@@ -68,3 +68,82 @@ export async function getStoreSettings() {
 
   return mapRowToStoreConfig(data)
 }
+
+/**
+ * updateStoreSettings — يحفظ إعدادات المتجر (PHASE 15). upsert جزئي:
+ * الأعمدة غير المُرسَلة هنا (مثل logo_url أو الألوان لو الفورم الحالي
+ * لا يعدّلها) تبقى كما هي ولا تُصفَّر — سلوك Supabase upsert القياسي.
+ */
+export async function updateStoreSettings(config) {
+  const payload = {
+    id: 1,
+    store_name: config.name,
+    legal_name: config.legalName || null,
+    english_name: config.englishName || null,
+    tagline: config.tagline || null,
+    store_description: config.description || null,
+    announcement: config.announcement || null,
+    phone: config.contact?.phone || null,
+    whatsapp: config.contact?.whatsapp || null,
+    email: config.contact?.email || null,
+    address: config.contact?.address || null,
+    instagram: config.social?.instagram || null,
+    facebook: config.social?.facebook || null,
+    tiktok: config.social?.tiktok || null,
+    shipping_fee: Number(config.shippingFee) || 0,
+    currency: config.currency,
+  }
+
+  if (config.colors?.primary) payload.primary_color = config.colors.primary
+  if (config.colors?.secondary) payload.secondary_color = config.colors.secondary
+  if (config.logoUrl !== undefined) payload.logo_url = config.logoUrl
+  if (config.faviconUrl !== undefined) payload.favicon_url = config.faviconUrl
+
+  const { error } = await supabase.from('store_settings').upsert(payload)
+  if (error) throw new Error('تعذّر حفظ إعدادات المتجر')
+}
+
+const ASSETS_BUCKET = 'store-assets'
+const MAX_ASSET_SIZE_MB = 2
+const ALLOWED_ASSET_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/x-icon']
+
+function pathFromAssetUrl(url) {
+  const marker = `/object/public/${ASSETS_BUCKET}/`
+  const idx = url?.indexOf(marker) ?? -1
+  return idx === -1 ? null : url.slice(idx + marker.length)
+}
+
+/**
+ * uploadStoreAsset — يرفع الشعار أو الأيقونة (favicon) لـ Storage
+ * ويرجع رابطه العام. `kind` يكون 'logo' أو 'favicon' فقط (يُستخدم في
+ * اسم الملف للتمييز، لا أثر وظيفي آخر له). لا يحفظ في store_settings
+ * تلقائيًا — الاستدعاء المسؤول (AdminSettings) يحفظه ضمن باقي الفورم
+ * عبر updateStoreSettings().
+ */
+export async function uploadStoreAsset(kind, file, previousUrl) {
+  if (!ALLOWED_ASSET_TYPES.includes(file.type)) {
+    throw new Error('صيغة الملف غير مدعومة — استخدمي PNG أو JPG أو SVG أو ICO')
+  }
+  if (file.size > MAX_ASSET_SIZE_MB * 1024 * 1024) {
+    throw new Error(`حجم الملف أكبر من ${MAX_ASSET_SIZE_MB} ميجا`)
+  }
+
+  const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, '-')
+  const path = `${kind}-${Date.now()}-${safeName}`
+
+  const { error: uploadError } = await supabase.storage.from(ASSETS_BUCKET).upload(path, file, {
+    cacheControl: '3600',
+    upsert: false,
+  })
+  if (uploadError) throw new Error('تعذّر رفع الملف')
+
+  const { data } = supabase.storage.from(ASSETS_BUCKET).getPublicUrl(path)
+
+  // نظّفي الملف القديم بعد نجاح رفع الجديد (بأفضل جهد — فشل الحذف هنا لا يوقف العملية)
+  const oldPath = pathFromAssetUrl(previousUrl)
+  if (oldPath) {
+    supabase.storage.from(ASSETS_BUCKET).remove([oldPath]).catch(() => {})
+  }
+
+  return data.publicUrl
+}

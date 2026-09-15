@@ -39,6 +39,12 @@ export async function getOrdersForUser(userId) {
  * المخزون (وهذا صحيح أمنيًا). خصم المخزون يتم عبر trigger في قاعدة
  * البيانات (decrement_variant_stock — أُضيف في supabase/schema.sql
  * قسم 7) فور إدراج سطور order_items.
+ *
+ * أمان الأسعار (PHASE 16A): subtotal/shipping_fee/total وunit_price
+ * المُرسَلة هنا من المتصفح هي قيم أولية/عرضية فقط — قاعدة البيانات
+ * تتجاهلها فعليًا وتعيد حسابها من products.price الحقيقي وإعدادات
+ * الشحن الفعلية (triggers fill_order_item_price + recalc_order_totals
+ * في schema.sql قسم 10)، فتزوير السعر من المتصفح غير ممكن.
  */
 export async function createOrder({ userId, customer, items, subtotal, shippingFee, total }) {
   const { data: order, error: orderError } = await supabase

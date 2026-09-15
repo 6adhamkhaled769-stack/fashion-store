@@ -741,3 +741,102 @@ create policy "product_images_admin_update" on storage.objects
 drop policy if exists "product_images_admin_delete" on storage.objects;
 create policy "product_images_admin_delete" on storage.objects
   for delete using (bucket_id = 'product-images' and public.is_admin());
+
+
+-- =====================================================================
+-- 9) إضافة PHASE 15 — Storage bucket لأصول هوية المتجر (شعار/أيقونة)
+-- =====================================================================
+-- آمن لإعادة التشغيل. نفس منطق bucket صور المنتجات (قسم 8) بالضبط:
+-- قراءة عامة، كتابة للأدمن فقط.
+insert into storage.buckets (id, name, public)
+values ('store-assets', 'store-assets', true)
+on conflict (id) do nothing;
+
+drop policy if exists "store_assets_public_read" on storage.objects;
+create policy "store_assets_public_read" on storage.objects
+  for select using (bucket_id = 'store-assets');
+
+drop policy if exists "store_assets_admin_insert" on storage.objects;
+create policy "store_assets_admin_insert" on storage.objects
+  for insert with check (bucket_id = 'store-assets' and public.is_admin());
+
+drop policy if exists "store_assets_admin_update" on storage.objects;
+create policy "store_assets_admin_update" on storage.objects
+  for update using (bucket_id = 'store-assets' and public.is_admin());
+
+drop policy if exists "store_assets_admin_delete" on storage.objects;
+create policy "store_assets_admin_delete" on storage.objects
+  for delete using (bucket_id = 'store-assets' and public.is_admin());
+
+
+-- =====================================================================
+-- 10) إضافة PHASE 16A — عدم الوثوق بسعر/إجمالي الطلب القادم من العميل
+-- =====================================================================
+-- آمن لإعادة التشغيل. هذه أهم إضافة أمنية في المشروع: حتى الآن كان
+-- Checkout.jsx يحسب subtotal/total في المتصفح ويبعتهم مباشرة، وأي
+-- زائر يقدر يعدّل الطلب (عبر أدوات المطوّر أو تعديل الطلب مباشرة)
+-- ويبعت سعرًا مزوَّرًا. الحل الصحيح: قاعدة البيانات نفسها تعيد حساب
+-- السعر من products.price الحقيقي وتتجاهل أي رقم يبعته العميل.
+
+-- 10.1) عند إدراج كل سطر طلب، يُستبدَل السعر بالسعر الحقيقي الحالي
+-- للمنتج من جدول products — بغض النظر عمّا أرسله العميل في unit_price.
+create or replace function public.fill_order_item_price()
+returns trigger as $$
+declare
+  v_price numeric(10, 2);
+  v_name  text;
+begin
+  if new.product_id is not null then
+    select price, name into v_price, v_name
+    from public.products where id = new.product_id;
+
+    if v_price is not null then
+      new.unit_price := v_price;
+      new.product_name := coalesce(v_name, new.product_name);
+    end if;
+  end if;
+
+  new.line_total := new.unit_price * new.quantity;
+  return new;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+drop trigger if exists trg_fill_order_item_price on public.order_items;
+create trigger trg_fill_order_item_price
+  before insert on public.order_items
+  for each row execute function public.fill_order_item_price();
+
+comment on function public.fill_order_item_price() is
+  'يتجاهل السعر القادم من العميل ويستبدله بسعر المنتج الحقيقي وقت الطلب — يمنع تزوير الأسعار عبر تعديل الطلب في المتصفح.';
+
+-- 10.2) بعد إدراج سطور الطلب، تُعاد حساب subtotal/shipping_fee/total
+-- للطلب بالكامل من مجموع سطوره الفعلي (وليس مما أرسله العميل عند
+-- إنشاء صف orders)، ورسوم الشحن تُقرأ من store_settings الحقيقية.
+create or replace function public.recalc_order_totals()
+returns trigger as $$
+declare
+  v_subtotal numeric(10, 2);
+  v_shipping numeric(10, 2);
+begin
+  select coalesce(sum(line_total), 0) into v_subtotal
+  from public.order_items where order_id = new.order_id;
+
+  select shipping_fee into v_shipping from public.store_settings where id = 1;
+
+  update public.orders
+  set subtotal     = v_subtotal,
+      shipping_fee = coalesce(v_shipping, shipping_fee),
+      total        = v_subtotal + coalesce(v_shipping, shipping_fee) - coalesce(discount_amount, 0)
+  where id = new.order_id;
+
+  return new;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+drop trigger if exists trg_recalc_order_totals on public.order_items;
+create trigger trg_recalc_order_totals
+  after insert on public.order_items
+  for each row execute function public.recalc_order_totals();
+
+comment on function public.recalc_order_totals() is
+  'يعيد حساب إجمالي الطلب من سطوره الفعلية بعد كل إدراج — النتيجة النهائية صحيحة دائمًا بغض النظر عمّا أرسله العميل عند إنشاء الطلب.';

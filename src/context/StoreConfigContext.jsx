@@ -34,6 +34,18 @@ export function StoreConfigProvider({ children }) {
     }
   }, [])
 
+  /**
+   * refreshStoreConfig — يُعاد جلب الإعدادات من Supabase فورًا. تستخدمه
+   * صفحة PHASE 15 (Admin Settings) بعد كل حفظ ناجح، حتى تنعكس
+   * التغييرات (اسم، ألوان، شعار...) على الهيدر والفوتر في نفس الجلسة
+   * بدون الحاجة لإعادة تحميل الصفحة يدويًا.
+   */
+  async function refreshStoreConfig() {
+    const config = await getStoreSettings()
+    setStoreConfig(config)
+    return config
+  }
+
   // حقن ألوان المتجر كمتغيرات CSS في وقت التشغيل، حتى تنعكس فورًا
   // على كل مكان يستخدم var(--color-primary) / var(--color-secondary)
   // بدون الحاجة لإعادة بناء (rebuild) المشروع عند تغييرها من لوحة التحكم.
@@ -53,7 +65,19 @@ export function StoreConfigProvider({ children }) {
     }
   }, [storeConfig.name])
 
-  const value = useMemo(() => ({ ...storeConfig, isLoading }), [storeConfig, isLoading])
+  // تحديث أيقونة المتصفح (favicon) ديناميكيًا عند رفعها من لوحة التحكم
+  useEffect(() => {
+    if (!storeConfig.faviconUrl) return
+    let link = document.querySelector("link[rel~='icon']")
+    if (!link) {
+      link = document.createElement('link')
+      link.rel = 'icon'
+      document.head.appendChild(link)
+    }
+    link.href = storeConfig.faviconUrl
+  }, [storeConfig.faviconUrl])
+
+  const value = useMemo(() => ({ ...storeConfig, isLoading, refreshStoreConfig }), [storeConfig, isLoading])
 
   return (
     <StoreConfigContext.Provider value={value}>
