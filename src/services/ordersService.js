@@ -30,63 +30,50 @@ export async function getOrdersForUser(userId) {
 }
 
 /**
- * createOrder — ينشئ طلبًا فعليًا في Supabase (orders + order_items)
- * من محتوى السلة الحالي. يدعم الزائر (userId = null) والمستخدم
- * المسجَّل بنفس الدالة (PHASE 10).
+ * createOrder — ينشئ طلبًا فعليًا (orders + order_items) عبر دالة
+ * قاعدة بيانات واحدة (create_order RPC — أُضيفت في schema.sql قسم 11،
+ * PHASE 16B) تُنفَّذ كعملية واحدة متكاملة (atomic):
  *
- * ملاحظة: لا يوجد خصم تلقائي من مخزون product_variants هنا من جهة
- * العميل عمدًا — العميل العادي ليس لديه صلاحية RLS للتعديل على
- * المخزون (وهذا صحيح أمنيًا). خصم المخزون يتم عبر trigger في قاعدة
- * البيانات (decrement_variant_stock — أُضيف في supabase/schema.sql
- * قسم 7) فور إدراج سطور order_items.
+ * - لو نفدت الكمية المطلوبة لأي منتج، العملية بالكامل تتراجع ولا
+ *   يُنشأ أي طلب "يتيم" بلا منتجات.
+ * - المستخدم المرتبط بالطلب يُحدَّد من جلسة الدخول الفعلية في
+ *   قاعدة البيانات (auth.uid())، وليس من أي شيء نرسله هنا — فلا يمكن
+ *   لأي زائر أن يسجّل طلبًا باسم مستخدم آخر.
+ * - الأسعار والإجمالي يُعاد حسابهم بالكامل من جهة القاعدة (PHASE 16A)
+ *   بغض النظر عمّا نرسله في unit_price هنا.
  *
- * أمان الأسعار (PHASE 16A): subtotal/shipping_fee/total وunit_price
- * المُرسَلة هنا من المتصفح هي قيم أولية/عرضية فقط — قاعدة البيانات
- * تتجاهلها فعليًا وتعيد حسابها من products.price الحقيقي وإعدادات
- * الشحن الفعلية (triggers fill_order_item_price + recalc_order_totals
- * في schema.sql قسم 10)، فتزوير السعر من المتصفح غير ممكن.
+ * لكل هذا، لا حاجة لإرسال userId أو subtotal/shippingFee/total من
+ * هنا أصلًا — القاعدة تتولّى كل ذلك بشكل صحيح ومضمون.
  */
-export async function createOrder({ userId, customer, items, subtotal, shippingFee, total }) {
-  const { data: order, error: orderError } = await supabase
-    .from('orders')
-    .insert({
-      user_id: userId ?? null,
-      customer_name: customer.name,
-      phone: customer.phone,
-      email: customer.email || null,
-      address: customer.address,
-      city: customer.governorate,
-      notes: customer.notes || null,
-      payment_method: 'cod',
-      subtotal,
-      shipping_fee: shippingFee,
-      discount_amount: 0,
-      total,
-    })
-    .select('id, order_number')
-    .single()
-
-  if (orderError) throw new Error('تعذّر إنشاء الطلب، حاولي مرة أخرى')
-
-  const orderItemsPayload = items.map((item) => ({
-    order_id: order.id,
-    product_id: item.productId,
-    variant_id: item.variantId ?? null,
-    product_name: item.name,
-    size: item.size ?? null,
-    color_name: item.color?.name ?? null,
-    unit_price: item.price,
-    quantity: item.quantity,
-    line_total: item.price * item.quantity,
-  }))
-
-  const { error: itemsError } = await supabase.from('order_items').insert(orderItemsPayload)
-
-  if (itemsError) {
-    console.warn('[ordersService] تم إنشاء الطلب لكن فشل حفظ بعض السطور:', itemsError.message)
+export async function createOrder({ customer, items }) {
+  const payload = {
+    customer_name: customer.name,
+    phone: customer.phone,
+    email: customer.email || null,
+    address: customer.address,
+    city: customer.governorate,
+    notes: customer.notes || null,
+    payment_method: 'cod',
+    items: items.map((item) => ({
+      product_id: item.productId,
+      variant_id: item.variantId ?? null,
+      product_name: item.name,
+      size: item.size ?? null,
+      color_name: item.color?.name ?? null,
+      unit_price: item.price,
+      quantity: item.quantity,
+    })),
   }
 
-  return order
+  const { data, error } = await supabase.rpc('create_order', { payload })
+
+  if (error) {
+    // رسائل الاستثناءات القادمة من الدالة (نفاد المخزون، حقل ناقص...)
+    // مكتوبة بالفعل بالعربي وجاهزة للعرض مباشرة للمستخدم.
+    throw new Error(error.message || 'تعذّر إنشاء الطلب، حاولي مرة أخرى')
+  }
+
+  return data?.[0]
 }
 
 /**

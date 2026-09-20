@@ -1,6 +1,7 @@
 import { HeartOff } from 'lucide-react'
 import Container from '@/components/ui/Container'
 import ProductGrid from '@/components/products/ProductGrid'
+import Seo from '@/components/common/Seo'
 import { useWishlist } from '@/context/WishlistContext'
 
 /**
@@ -13,6 +14,7 @@ export default function Wishlist() {
 
   return (
     <div className="py-8 sm:py-12">
+      <Seo title="المفضلة" noIndex />
       <Container>
         <div className="mb-8">
           <h1 className="font-[var(--font-heading)] text-2xl font-semibold sm:text-3xl">المفضلة</h1>

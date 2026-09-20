@@ -840,3 +840,117 @@ create trigger trg_recalc_order_totals
 
 comment on function public.recalc_order_totals() is
   'يعيد حساب إجمالي الطلب من سطوره الفعلية بعد كل إدراج — النتيجة النهائية صحيحة دائمًا بغض النظر عمّا أرسله العميل عند إنشاء الطلب.';
+
+
+-- =====================================================================
+-- 11) إضافة PHASE 16B — إنشاء الطلب كعملية واحدة متكاملة (Transaction)
+--     + التحقق الفعلي من توفر المخزون قبل قبول الطلب
+-- =====================================================================
+-- آمن لإعادة التشغيل (CREATE OR REPLACE). قبل هذه الإضافة كان إنشاء
+-- الطلب يتم على خطوتين من الواجهة (insert فى orders، ثم insert فى
+-- order_items) — لو فشلت الخطوة الثانية (مثلًا انقطع الاتصال) يفضل
+-- طلب "يتيم" بلا منتجات في القاعدة. كمان مفيش أي تحقق فعلي من
+-- المخزون قبل قبول الطلب.
+--
+-- الحل: دالة واحدة (RPC) تُنفَّذ كوحدة atomic — لو أي جزء فشل (خصوصًا
+-- نفاد المخزون)، كل العملية تتراجع بالكامل تلقائيًا ولا يُنشأ أي شيء.
+--
+-- ملاحظة أمان مهمة: user_id يُؤخذ من auth.uid() الفعلي للمستخدم
+-- المسجَّل دخوله في هذه اللحظة (من الـ JWT نفسه) — لا يُقرأ أبدًا من
+-- البيانات المُرسَلة من العميل، حتى لا يقدر أي زائر يّدّعي إنه مستخدم
+-- تاني ويسجّل طلبات باسمه.
+create or replace function public.create_order(payload jsonb)
+returns table (id uuid, order_number text)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_order_id     uuid;
+  v_order_number text;
+  v_item         jsonb;
+  v_variant_id   uuid;
+  v_stock        integer;
+  v_product_name text;
+  v_quantity     integer;
+begin
+  if coalesce(payload->>'customer_name', '') = '' then
+    raise exception 'اسم العميل مطلوب';
+  end if;
+  if coalesce(payload->>'phone', '') = '' then
+    raise exception 'رقم الهاتف مطلوب';
+  end if;
+  if coalesce(payload->>'address', '') = '' then
+    raise exception 'العنوان مطلوب';
+  end if;
+  if jsonb_array_length(coalesce(payload->'items', '[]'::jsonb)) = 0 then
+    raise exception 'لا يمكن إنشاء طلب بدون منتجات';
+  end if;
+
+  insert into public.orders (
+    user_id, customer_name, phone, email, address, city, notes,
+    payment_method, subtotal, shipping_fee, discount_amount, total
+  ) values (
+    auth.uid(), -- من الجلسة الفعلية، وليس من بيانات العميل المُرسَلة
+    payload->>'customer_name',
+    payload->>'phone',
+    payload->>'email',
+    payload->>'address',
+    payload->>'city',
+    payload->>'notes',
+    coalesce(payload->>'payment_method', 'cod'),
+    0, 0, 0, 0 -- قيم مؤقتة، تُصحَّح تلقائيًا بواسطة trigger recalc_order_totals بعد إدراج السطور
+  )
+  returning public.orders.id, public.orders.order_number into v_order_id, v_order_number;
+
+  for v_item in select * from jsonb_array_elements(payload->'items')
+  loop
+    v_variant_id := nullif(v_item->>'variant_id', '')::uuid;
+    v_quantity   := coalesce((v_item->>'quantity')::integer, 1);
+
+    if v_quantity < 1 then
+      raise exception 'الكمية غير صحيحة';
+    end if;
+
+    if v_variant_id is not null then
+      -- FOR UPDATE: قفل صف المخزون حتى نهاية العملية، يمنع طلبين
+      -- متزامنين من حجز آخر قطعة في نفس اللحظة (race condition)
+      select stock into v_stock
+      from public.product_variants
+      where id = v_variant_id
+      for update;
+
+      if v_stock is null then
+        raise exception 'المتغيّر المطلوب غير موجود';
+      end if;
+
+      if v_stock < v_quantity then
+        select name into v_product_name from public.products where id = (v_item->>'product_id')::uuid;
+        raise exception 'الكمية المطلوبة من "%" غير متوفرة، المتوفر حاليًا: % فقط',
+          coalesce(v_product_name, 'المنتج'), v_stock;
+      end if;
+    end if;
+
+    insert into public.order_items (
+      order_id, product_id, variant_id, product_name, size, color_name, unit_price, quantity, line_total
+    ) values (
+      v_order_id,
+      nullif(v_item->>'product_id', '')::uuid,
+      v_variant_id,
+      v_item->>'product_name',
+      v_item->>'size',
+      v_item->>'color_name',
+      coalesce((v_item->>'unit_price')::numeric, 0), -- سيُتجاهَل ويُستبدَل بالسعر الحقيقي (trigger من قسم 10)
+      v_quantity,
+      0 -- يُحسب تلقائيًا بواسطة trigger fill_order_item_price
+    );
+  end loop;
+
+  return query select v_order_id, v_order_number;
+end;
+$$;
+
+grant execute on function public.create_order(jsonb) to anon, authenticated;
+
+comment on function public.create_order(jsonb) is
+  'ينشئ طلبًا كاملًا (orders + order_items) كعملية واحدة atomic، مع قفل والتحقق من المخزون الفعلي قبل القبول، وربط الطلب بالمستخدم الحقيقي من auth.uid() فقط.';

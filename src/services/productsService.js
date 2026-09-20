@@ -362,3 +362,27 @@ export async function getBestSellers(limit = 6) {
   }
   return (data ?? []).map(mapRowToCardProduct)
 }
+
+/**
+ * getActivePromoCoupon — أحدث كوبون نشط وغير منتهي، لعرضه في بانر
+ * العروض بالصفحة الرئيسية (PHASE 18: كان البانر قبل كده نص وهمي
+ * ثابت من mockData.js يدّعي خصمًا غير حقيقي — تم ربطه ببيانات كوبون
+ * حقيقي فعليًا). لو مفيش كوبون نشط، ترجع null فيختفي البانر بالكامل
+ * بدل ما يعرض عرضًا غير موجود فعليًا.
+ */
+export async function getActivePromoCoupon() {
+  const { data, error } = await supabase
+    .from('coupons')
+    .select('code, type, value, min_order_amount')
+    .eq('is_active', true)
+    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+    .order('value', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (error) {
+    console.warn('[productsService] تعذّر جلب كوبون العروض:', error.message)
+    return null
+  }
+  return data
+}

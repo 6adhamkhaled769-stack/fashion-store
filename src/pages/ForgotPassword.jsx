@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { MailCheck } from 'lucide-react'
 import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
+import Seo from '@/components/common/Seo'
 import { useAuth } from '@/context/AuthContext'
 
 const inputClass =
@@ -27,6 +28,7 @@ export default function ForgotPassword() {
   if (sent) {
     return (
       <Container className="flex flex-col items-center justify-center gap-3 py-24 text-center">
+        <Seo title="تحقّقي من بريدك" noIndex />
         <MailCheck className="size-10 text-[var(--color-success)]" strokeWidth={1.4} />
         <p className="font-medium text-[var(--color-text)]">تحقّقي من بريدك الإلكتروني</p>
         <p className="max-w-xs text-sm text-[var(--color-text-muted)]">
@@ -41,6 +43,7 @@ export default function ForgotPassword() {
 
   return (
     <Container className="flex justify-center py-14 sm:py-20">
+      <Seo title="استعادة كلمة المرور" noIndex />
       <div className="w-full max-w-sm">
         <h1 className="font-[var(--font-heading)] text-2xl font-semibold">استعادة كلمة المرور</h1>
         <p className="mt-1.5 text-sm text-[var(--color-text-muted)]">

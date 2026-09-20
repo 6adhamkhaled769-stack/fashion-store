@@ -4,6 +4,7 @@ import { CheckCircle2, ShoppingBag, Truck, Wallet } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
+import Seo from '@/components/common/Seo'
 import { useCart } from '@/context/CartContext'
 import { useAuth } from '@/context/AuthContext'
 import { useStoreConfig } from '@/context/StoreConfigContext'
@@ -63,14 +64,7 @@ export default function Checkout() {
 
     setIsSubmitting(true)
     try {
-      const order = await createOrder({
-        userId: user?.id ?? null,
-        customer: form,
-        items,
-        subtotal,
-        shippingFee,
-        total,
-      })
+      const order = await createOrder({ customer: form, items })
       setPlacedOrder(order)
       await clearCart()
       toast.success('تم استلام طلبك بنجاح')
@@ -85,6 +79,7 @@ export default function Checkout() {
   if (placedOrder) {
     return (
       <Container className="flex flex-col items-center justify-center gap-3 py-24 text-center">
+        <Seo title="تم استلام الطلب" noIndex />
         <CheckCircle2 className="size-12 text-[var(--color-success)]" strokeWidth={1.4} />
         <h1 className="font-[var(--font-heading)] text-2xl font-semibold">تم استلام طلبك بنجاح</h1>
         <p className="text-[var(--color-text-muted)]">
@@ -110,6 +105,7 @@ export default function Checkout() {
   if (items.length === 0) {
     return (
       <Container className="flex flex-col items-center justify-center gap-3 py-24 text-center">
+        <Seo title="إتمام الطلب" noIndex />
         <ShoppingBag className="size-10 text-[var(--color-text-muted)]" strokeWidth={1.4} />
         <p className="font-medium text-[var(--color-text)]">سلتك فاضية</p>
         <p className="max-w-xs text-sm text-[var(--color-text-muted)]">
@@ -124,6 +120,7 @@ export default function Checkout() {
 
   return (
     <div className="py-8 sm:py-12">
+      <Seo title="إتمام الطلب" noIndex />
       <Container>
         <h1 className="mb-8 font-[var(--font-heading)] text-2xl font-semibold sm:text-3xl">إتمام الطلب</h1>
 

@@ -5,6 +5,7 @@ import toast from 'react-hot-toast'
 import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
 import Badge from '@/components/ui/Badge'
+import Seo from '@/components/common/Seo'
 import { useAuth } from '@/context/AuthContext'
 import { useStoreConfig } from '@/context/StoreConfigContext'
 import { getOrdersForUser, cancelOrder } from '@/services/ordersService'
@@ -64,6 +65,7 @@ export default function Orders() {
 
   return (
     <div className="py-8 sm:py-12">
+      <Seo title="طلباتي" noIndex />
       <Container className="max-w-3xl">
         <h1 className="mb-8 font-[var(--font-heading)] text-2xl font-semibold sm:text-3xl">طلباتي</h1>
 

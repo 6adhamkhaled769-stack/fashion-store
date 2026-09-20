@@ -1,33 +1,42 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 
 import StorefrontLayout from '@/layouts/StorefrontLayout'
 import AdminLayout from '@/layouts/AdminLayout'
-
-import Home from '@/pages/Home'
-import Products from '@/pages/Products'
-import ProductDetails from '@/pages/ProductDetails'
-import Cart from '@/pages/Cart'
-import Checkout from '@/pages/Checkout'
-import Login from '@/pages/Login'
-import Register from '@/pages/Register'
-import ForgotPassword from '@/pages/ForgotPassword'
-import ResetPassword from '@/pages/ResetPassword'
-import Profile from '@/pages/Profile'
-import Orders from '@/pages/Orders'
-import Wishlist from '@/pages/Wishlist'
-import NotFound from '@/pages/NotFound'
+import PageLoader from '@/components/common/PageLoader'
+import ConfigWarningBanner from '@/components/common/ConfigWarningBanner'
 import ProtectedRoute from '@/components/routing/ProtectedRoute'
-
-import AdminLogin from '@/pages/admin/AdminLogin'
-import AdminOverview from '@/pages/admin/AdminOverview'
-import AdminProducts from '@/pages/admin/AdminProducts'
-import AdminProductForm from '@/pages/admin/AdminProductForm'
-import AdminCategories from '@/pages/admin/AdminCategories'
-import AdminOrders from '@/pages/admin/AdminOrders'
-import AdminCustomers from '@/pages/admin/AdminCustomers'
-import AdminCoupons from '@/pages/admin/AdminCoupons'
-import AdminSettings from '@/pages/admin/AdminSettings'
 import AdminProtectedRoute from '@/components/routing/AdminProtectedRoute'
+
+// PHASE 17B — Code Splitting: كل صفحة بقت chunk منفصل يتحمّل عند
+// الحاجة بس، بدل ما يكون كل المتجر ولوحة التحكم (اللي فيها Supabase
+// queries كتير) جوّه ملف JS واحد ضخم يتحمّله أي زائر حتى لو داخل
+// يشوف الصفحة الرئيسية بس. ده أكبر تحسين أداء ممكن في مشروع SPA
+// زي ده — قلّل حجم أول تحميل بشكل كبير (راجع تحذير حجم الحزمة اللي
+// كان ظاهر في كل build قبل كده).
+const Home = lazy(() => import('@/pages/Home'))
+const Products = lazy(() => import('@/pages/Products'))
+const ProductDetails = lazy(() => import('@/pages/ProductDetails'))
+const Cart = lazy(() => import('@/pages/Cart'))
+const Checkout = lazy(() => import('@/pages/Checkout'))
+const Login = lazy(() => import('@/pages/Login'))
+const Register = lazy(() => import('@/pages/Register'))
+const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('@/pages/ResetPassword'))
+const Profile = lazy(() => import('@/pages/Profile'))
+const Orders = lazy(() => import('@/pages/Orders'))
+const Wishlist = lazy(() => import('@/pages/Wishlist'))
+const NotFound = lazy(() => import('@/pages/NotFound'))
+
+const AdminLogin = lazy(() => import('@/pages/admin/AdminLogin'))
+const AdminOverview = lazy(() => import('@/pages/admin/AdminOverview'))
+const AdminProducts = lazy(() => import('@/pages/admin/AdminProducts'))
+const AdminProductForm = lazy(() => import('@/pages/admin/AdminProductForm'))
+const AdminCategories = lazy(() => import('@/pages/admin/AdminCategories'))
+const AdminOrders = lazy(() => import('@/pages/admin/AdminOrders'))
+const AdminCustomers = lazy(() => import('@/pages/admin/AdminCustomers'))
+const AdminCoupons = lazy(() => import('@/pages/admin/AdminCoupons'))
+const AdminSettings = lazy(() => import('@/pages/admin/AdminSettings'))
 
 /**
  * شجرة الراوتس الكاملة للمشروع.
@@ -39,67 +48,73 @@ import AdminProtectedRoute from '@/components/routing/AdminProtectedRoute'
  * - حماية راوتس المستخدم المسجّل (Profile / Orders) مفعّلة فعليًا
  *   عبر ProtectedRoute (PHASE 7). المفضلة تبقى متاحة للزوّار أيضًا
  *   (تُحفظ محليًا حتى بدون تسجيل دخول).
- * - في هذه المرحلة (PHASE 1) الهدف فقط هو التأكد أن كل الروابط
- *   تعمل وتؤدي إلى الصفحة الصحيحة.
+ * - كل الصفحات محمَّلة بالـ lazy loading (PHASE 17B) داخل Suspense
+ *   واحد يغلّف الشجرة كلها — الـ layouts (Header/Footer/Sidebar) لسه
+ *   محمَّلة فورًا لأنها صغيرة ومطلوبة دائمًا.
  */
 function App() {
   return (
-    <Routes>
-      {/* Storefront */}
-      <Route element={<StorefrontLayout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/products" element={<Products />} />
-        <Route path="/products/:slug" element={<ProductDetails />} />
-        <Route path="/cart" element={<Cart />} />
-        <Route path="/checkout" element={<Checkout />} />
+    <>
+      <ConfigWarningBanner />
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          {/* Storefront */}
+          <Route element={<StorefrontLayout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/products" element={<Products />} />
+            <Route path="/products/:slug" element={<ProductDetails />} />
+            <Route path="/cart" element={<Cart />} />
+            <Route path="/checkout" element={<Checkout />} />
 
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
-        <Route
-          path="/profile"
-          element={
-            <ProtectedRoute>
-              <Profile />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/orders"
-          element={
-            <ProtectedRoute>
-              <Orders />
-            </ProtectedRoute>
-          }
-        />
-        <Route path="/wishlist" element={<Wishlist />} />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/orders"
+              element={
+                <ProtectedRoute>
+                  <Orders />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/wishlist" element={<Wishlist />} />
 
-        <Route path="*" element={<NotFound />} />
-      </Route>
+            <Route path="*" element={<NotFound />} />
+          </Route>
 
-      {/* Admin */}
-      <Route path="/admin/login" element={<AdminLogin />} />
-      <Route
-        path="/admin"
-        element={
-          <AdminProtectedRoute>
-            <AdminLayout />
-          </AdminProtectedRoute>
-        }
-      >
-        <Route index element={<AdminOverview />} />
-        <Route path="products" element={<AdminProducts />} />
-        <Route path="products/new" element={<AdminProductForm />} />
-        <Route path="products/:id/edit" element={<AdminProductForm />} />
-        <Route path="categories" element={<AdminCategories />} />
-        <Route path="orders" element={<AdminOrders />} />
-        <Route path="customers" element={<AdminCustomers />} />
-        <Route path="coupons" element={<AdminCoupons />} />
-        <Route path="settings" element={<AdminSettings />} />
-      </Route>
-    </Routes>
+          {/* Admin */}
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route
+            path="/admin"
+            element={
+              <AdminProtectedRoute>
+                <AdminLayout />
+              </AdminProtectedRoute>
+            }
+          >
+            <Route index element={<AdminOverview />} />
+            <Route path="products" element={<AdminProducts />} />
+            <Route path="products/new" element={<AdminProductForm />} />
+            <Route path="products/:id/edit" element={<AdminProductForm />} />
+            <Route path="categories" element={<AdminCategories />} />
+            <Route path="orders" element={<AdminOrders />} />
+            <Route path="customers" element={<AdminCustomers />} />
+            <Route path="coupons" element={<AdminCoupons />} />
+            <Route path="settings" element={<AdminSettings />} />
+          </Route>
+        </Routes>
+      </Suspense>
+    </>
   )
 }
 

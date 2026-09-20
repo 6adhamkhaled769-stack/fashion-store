@@ -7,6 +7,7 @@ import SortDropdown from '@/components/products/SortDropdown'
 import FiltersPanel from '@/components/products/FiltersPanel'
 import ProductGrid from '@/components/products/ProductGrid'
 import Button from '@/components/ui/Button'
+import Seo from '@/components/common/Seo'
 import { getProducts, getCategories } from '@/services/productsService'
 
 const PAGE_SIZE = 8
@@ -108,6 +109,7 @@ export default function Products() {
 
   return (
     <div className="py-8 sm:py-12">
+      <Seo title={pageTitle} description={`تصفّحي ${pageTitle} في متجرنا — تشكيلة واسعة بأفضل جودة وأسعار.`} noIndex={Boolean(search)} />
       <Container>
         <div className="mb-6">
           <h1 className="font-[var(--font-heading)] text-2xl font-semibold sm:text-3xl">

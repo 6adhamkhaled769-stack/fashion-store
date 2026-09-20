@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
 import HeroProductStage from '@/components/home/HeroProductStage'
-import { heroContent } from '@/lib/mockData'
+import { useStoreConfig } from '@/context/StoreConfigContext'
 import { getHeroProducts } from '@/services/productsService'
 
 const AUTOPLAY_MS = 5000
@@ -18,12 +18,14 @@ const AUTOPLAY_MS = 5000
  * صارخة. يتبدّل تلقائيًا كل 5 ثوانٍ، ويتوقف التبديل التلقائي عند أي
  * تفاعل يدوي من الزائر أو عند تمرير الماوس فوقه.
  *
- * منتجات الـ Hero (heroProductVariants سابقًا) تُجلَب فعليًا من
- * Supabase عبر getHeroProducts — PHASE 9B. نص الـ Hero التسويقي
- * (العنوان/الوصف/الأزرار) يبقى محتوى تحريريًا ثابتًا وليس بيانات
- * قابلة للتخصيص من لوحة التحكم حاليًا.
+ * منتجات الـ Hero تُجلَب فعليًا من Supabase عبر getHeroProducts —
+ * PHASE 9B. نص الـ Hero التسويقي (العنوان/الوصف) بقى مأخوذًا فعليًا
+ * من إعدادات المتجر (tagline/description في store_settings، PHASE
+ * 15) بدل نص ثابت في الكود — إصلاح PHASE 18 (كان قبل كده hardcoded
+ * ولا يتغيّر حتى لو الأدمن بدّل بيانات المتجر بالكامل لعميل تاني).
  */
 export default function Hero() {
+  const { tagline, description } = useStoreConfig()
   const [heroProducts, setHeroProducts] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [activeIndex, setActiveIndex] = useState(0)
@@ -63,7 +65,9 @@ export default function Hero() {
     setIsPaused(true)
   }
 
-  const { eyebrow, title, subtitle, ctaPrimary, ctaSecondary } = heroContent
+  const eyebrow = 'مجموعتنا المختارة'
+  const ctaPrimary = { label: 'تسوّقي المجموعة', to: '/products' }
+  const ctaSecondary = { label: 'وصل حديثًا', to: '/products?sort=newest' }
 
   return (
     <section
@@ -85,10 +89,10 @@ export default function Hero() {
             </p>
           )}
           <h1 className="font-[var(--font-heading)] text-4xl font-semibold leading-[1.15] sm:text-5xl lg:text-[3.25rem]">
-            {title}
+            {tagline}
           </h1>
           <p className="mt-5 max-w-md text-base leading-relaxed text-[var(--color-text-muted)]">
-            {subtitle}
+            {description}
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">

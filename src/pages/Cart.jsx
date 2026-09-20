@@ -3,6 +3,7 @@ import { ShoppingBag } from 'lucide-react'
 import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
 import CartLineItem from '@/components/cart/CartLineItem'
+import Seo from '@/components/common/Seo'
 import { useCart } from '@/context/CartContext'
 import { useStoreConfig } from '@/context/StoreConfigContext'
 import { formatPrice } from '@/utils/formatPrice'
@@ -19,6 +20,7 @@ export default function Cart() {
   if (items.length === 0) {
     return (
       <Container className="flex flex-col items-center justify-center gap-3 py-24 text-center">
+        <Seo title="سلة التسوق" noIndex />
         <ShoppingBag className="size-10 text-[var(--color-text-muted)]" strokeWidth={1.4} />
         <p className="font-medium text-[var(--color-text)]">سلتك فاضية</p>
         <p className="max-w-xs text-sm text-[var(--color-text-muted)]">
@@ -35,6 +37,7 @@ export default function Cart() {
 
   return (
     <div className="py-8 sm:py-12">
+      <Seo title="سلة التسوق" noIndex />
       <Container>
         <h1 className="mb-8 font-[var(--font-heading)] text-2xl font-semibold sm:text-3xl">
           سلة التسوق <span className="text-base font-normal text-[var(--color-text-muted)]">({itemCount})</span>

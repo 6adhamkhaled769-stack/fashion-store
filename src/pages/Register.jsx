@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
+import Seo from '@/components/common/Seo'
 import { useAuth } from '@/context/AuthContext'
 
 const inputClass =
@@ -54,6 +55,7 @@ export default function Register() {
 
   return (
     <Container className="flex justify-center py-14 sm:py-20">
+      <Seo title="إنشاء حساب" noIndex />
       <div className="w-full max-w-sm">
         <h1 className="font-[var(--font-heading)] text-2xl font-semibold">إنشاء حساب</h1>
         <p className="mt-1.5 text-sm text-[var(--color-text-muted)]">

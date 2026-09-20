@@ -10,6 +10,7 @@ import ColorSwatches from '@/components/product/ColorSwatches'
 import SizeSelector from '@/components/product/SizeSelector'
 import QuantitySelector from '@/components/product/QuantitySelector'
 import RelatedProducts from '@/components/product/RelatedProducts'
+import Seo from '@/components/common/Seo'
 import { useStoreConfig } from '@/context/StoreConfigContext'
 import { useCart } from '@/context/CartContext'
 import { useWishlist } from '@/context/WishlistContext'
@@ -26,7 +27,7 @@ import { cn } from '@/utils/cn'
  */
 export default function ProductDetails() {
   const { slug } = useParams()
-  const { currency } = useStoreConfig()
+  const { currency, name: storeName } = useStoreConfig()
   const { addItem } = useCart()
   const { isInWishlist, toggleItem } = useWishlist()
 
@@ -144,6 +145,30 @@ export default function ProductDetails() {
 
   return (
     <div className="py-8 sm:py-12">
+      <Seo
+        title={`${product.name} — ${storeName}`}
+        description={product.description?.slice(0, 160)}
+        image={product.images?.[0]}
+        type="product"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'Product',
+          name: product.name,
+          description: product.description,
+          image: product.images,
+          sku: product.slug,
+          category: product.category,
+          offers: {
+            '@type': 'Offer',
+            price: product.price,
+            priceCurrency: 'EGP',
+            availability: product.inStock
+              ? 'https://schema.org/InStock'
+              : 'https://schema.org/OutOfStock',
+            url: window.location.href,
+          },
+        }}
+      />
       <Container>
         {/* Breadcrumb */}
         <nav aria-label="مسار التصفح" className="mb-6 flex flex-wrap items-center gap-1.5 text-xs text-[var(--color-text-muted)]">

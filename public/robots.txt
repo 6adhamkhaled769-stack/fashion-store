@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/login
+Disallow: /cart
+Disallow: /checkout
+Disallow: /profile
+Disallow: /orders
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+
+# غيّري الدومين ده لدومين موقعك الحقيقي بعد النشر على Vercel (PHASE 20)
+Sitemap: https://your-domain.example.com/sitemap.xml

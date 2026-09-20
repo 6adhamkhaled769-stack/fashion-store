@@ -4,6 +4,7 @@ import { LogOut, Package } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
+import Seo from '@/components/common/Seo'
 import { useAuth } from '@/context/AuthContext'
 
 const inputClass =
@@ -33,6 +34,7 @@ export default function Profile() {
 
   return (
     <Container className="py-10 sm:py-14">
+      <Seo title="الملف الشخصي" noIndex />
       <div className="mx-auto max-w-lg">
         <h1 className="font-[var(--font-heading)] text-2xl font-semibold sm:text-3xl">الملف الشخصي</h1>
         <p className="mt-1.5 text-sm text-[var(--color-text-muted)]">{user.email}</p>
