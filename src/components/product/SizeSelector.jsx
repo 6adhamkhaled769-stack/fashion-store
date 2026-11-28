@@ -8,7 +8,9 @@ export default function SizeSelector({ sizes, selected, onSelect }) {
 
   return (
     <div>
-      <p className="mb-2 text-sm font-medium">المقاس</p>
+      <p className="mb-2 text-sm font-medium">
+        المقاس {!selected && <span className="font-normal text-[var(--color-text-muted)]">(مطلوب)</span>}
+      </p>
       <div className="flex flex-wrap gap-2">
         {sizes.map((size) => (
           <button
@@ -27,6 +29,9 @@ export default function SizeSelector({ sizes, selected, onSelect }) {
           </button>
         ))}
       </div>
+      {!selected && (
+        <p className="mt-2 text-xs text-[var(--color-text-muted)]">اختاري مقاسك الأول عشان تضيفي للسلة</p>
+      )}
     </div>
   )
 }
