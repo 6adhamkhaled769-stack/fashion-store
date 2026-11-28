@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
-  LayoutDashboard, Package, Layers, ShoppingBag, Users, Ticket, Settings, LogOut, Store,
+  LayoutDashboard, Package, Layers, ShoppingBag, Users, Ticket, Settings, LogOut, Store, Mail,
 } from 'lucide-react'
 import Logo from '@/components/ui/Logo'
 import { useAuth } from '@/context/AuthContext'
@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { label: 'الطلبات', to: '/admin/orders', icon: ShoppingBag },
   { label: 'العملاء', to: '/admin/customers', icon: Users },
   { label: 'الكوبونات', to: '/admin/coupons', icon: Ticket },
+  { label: 'النشرة البريدية', to: '/admin/newsletter', icon: Mail },
   { label: 'الإعدادات', to: '/admin/settings', icon: Settings },
 ]
 

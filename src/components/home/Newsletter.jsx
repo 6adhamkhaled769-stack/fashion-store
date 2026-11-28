@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Mail } from 'lucide-react'
+import toast from 'react-hot-toast'
 import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
+import { subscribeToNewsletter } from '@/services/newsletterService'
 
 /**
  * Newsletter — شريط اشتراك بارز بعرض كامل في نهاية الصفحة الرئيسية،
@@ -15,12 +17,22 @@ import Button from '@/components/ui/Button'
 export default function Newsletter() {
   const [email, setEmail] = useState('')
   const [subscribed, setSubscribed] = useState(false)
+  const [isSending, setIsSending] = useState(false)
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
-    if (!email.trim()) return
-    setSubscribed(true)
-    setEmail('')
+    if (!email.trim() || isSending) return
+
+    setIsSending(true)
+    try {
+      await subscribeToNewsletter(email, 'home')
+      setSubscribed(true)
+      setEmail('')
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setIsSending(false)
+    }
   }
 
   return (
@@ -54,7 +66,7 @@ export default function Newsletter() {
               placeholder="بريدك الإلكتروني"
               className="h-12 w-full min-w-0 rounded-[3px] border border-[var(--color-primary-foreground)]/25 bg-transparent px-4 text-sm text-[var(--color-primary-foreground)] outline-none placeholder:text-[var(--color-primary-foreground)]/50 focus-visible:border-[var(--color-primary-foreground)]/60"
             />
-            <Button type="submit" variant="secondary" size="lg" className="shrink-0">
+            <Button type="submit" variant="secondary" size="lg" className="shrink-0" isLoading={isSending}>
               اشتراك
             </Button>
           </form>
