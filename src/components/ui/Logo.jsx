@@ -22,15 +22,13 @@ export default function Logo({ className, tone = 'dark' }) {
     )
   }
 
+  // لا يوجد شعار مرفوع من لوحة التحكم: نعرض الشعار الافتراضي للمتجر
+  // (شمّاعة + نقطة) من public/، بنسخة فاتحة للخلفيات الداكنة.
   return (
-    <span
-      className={cn(
-        'font-[var(--font-heading)] text-2xl font-semibold tracking-tight',
-        tone === 'light' ? 'text-[var(--color-primary-foreground)]' : 'text-[var(--color-text)]',
-        className
-      )}
-    >
-      {name}
-    </span>
+    <img
+      src={tone === 'light' ? '/logo-light.svg' : '/logo.svg'}
+      alt={name}
+      className={cn('h-10 w-auto', className)}
+    />
   )
 }
