@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { AlertCircle, Heart, PackageX, ShoppingBag } from 'lucide-react'
+import { AlertCircle, Banknote, Heart, PackageX, Repeat, ShoppingBag, Truck } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
@@ -27,7 +27,8 @@ import { cn } from '@/utils/cn'
  */
 export default function ProductDetails() {
   const { slug } = useParams()
-  const { currency, name: storeName } = useStoreConfig()
+  const { currency, name: storeName, contact } = useStoreConfig()
+  const whatsappDigits = (contact?.whatsapp ?? '').replace(/[^0-9]/g, '')
   const { addItem } = useCart()
   const { isInWishlist, toggleItem } = useWishlist()
 
@@ -246,6 +247,35 @@ export default function ProductDetails() {
                 <Heart className="size-4" strokeWidth={1.8} fill={isInWishlist(product.id) ? 'currentColor' : 'none'} />
               </Button>
             </div>
+
+            {/* شريط ثقة صغير — مطابق لصفحات الشحن والاستبدال */}
+            <ul className="mt-6 space-y-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] p-4 text-sm">
+              <li className="flex items-center gap-2.5">
+                <Banknote className="size-4 shrink-0 text-[var(--color-secondary)]" strokeWidth={1.8} />
+                الدفع عند الاستلام
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Truck className="size-4 shrink-0 text-[var(--color-secondary)]" strokeWidth={1.8} />
+                <span>توصيل لكل المحافظات، <Link to="/shipping" className="underline underline-offset-2">تفاصيل الشحن</Link></span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Repeat className="size-4 shrink-0 text-[var(--color-secondary)]" strokeWidth={1.8} />
+                <span>استبدال واسترجاع خلال 14 يوم، <Link to="/returns" className="underline underline-offset-2">التفاصيل</Link></span>
+              </li>
+            </ul>
+            {whatsappDigits && (
+              <p className="mt-3 text-xs text-[var(--color-text-muted)]">
+                مش متأكدة من المقاس؟{' '}
+                <a
+                  href={`https://wa.me/${whatsappDigits}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-[var(--color-text)] underline underline-offset-2"
+                >
+                  كلّمينا على واتساب
+                </a>
+              </p>
+            )}
 
             <p className="mt-5 border-t border-[var(--color-border)] pt-5 text-xs leading-relaxed text-[var(--color-text-muted)]">
               {product.care}
