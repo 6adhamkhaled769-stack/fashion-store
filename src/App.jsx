@@ -27,6 +27,7 @@ const Profile = lazy(() => import('@/pages/Profile'))
 const Orders = lazy(() => import('@/pages/Orders'))
 const Wishlist = lazy(() => import('@/pages/Wishlist'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
+const Policy = lazy(() => import('@/pages/Policy'))
 
 const AdminLogin = lazy(() => import('@/pages/admin/AdminLogin'))
 const AdminOverview = lazy(() => import('@/pages/admin/AdminOverview'))
@@ -65,6 +66,10 @@ function App() {
             <Route path="/products/:slug" element={<ProductDetails />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/checkout" element={<Checkout />} />
+
+            <Route path="/shipping" element={<Policy kind="shipping" />} />
+            <Route path="/returns" element={<Policy kind="returns" />} />
+            <Route path="/privacy" element={<Policy kind="privacy" />} />
 
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />

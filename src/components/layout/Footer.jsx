@@ -43,6 +43,9 @@ export default function Footer() {
               <li><Link to="/products?sort=newest" className="hover:text-[var(--color-text)]">وصل حديثًا</Link></li>
               <li><Link to="/products?tag=sale" className="hover:text-[var(--color-text)]">العروض</Link></li>
               <li><Link to="/orders" className="hover:text-[var(--color-text)]">تتبّع طلبي</Link></li>
+              <li><Link to="/shipping" className="hover:text-[var(--color-text)]">الشحن والتوصيل</Link></li>
+              <li><Link to="/returns" className="hover:text-[var(--color-text)]">الاستبدال والاسترجاع</Link></li>
+              <li><Link to="/privacy" className="hover:text-[var(--color-text)]">سياسة الخصوصية</Link></li>
             </ul>
           </div>
 
