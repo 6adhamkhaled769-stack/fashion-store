@@ -15,7 +15,7 @@ import { formatPrice } from '@/utils/formatPrice'
  */
 export default function Cart() {
   const { items, itemCount, subtotal, totalSavings, updateQuantity, removeItem } = useCart()
-  const { currency, shippingFee } = useStoreConfig()
+  const { currency } = useStoreConfig()
 
   if (items.length === 0) {
     return (
@@ -33,7 +33,8 @@ export default function Cart() {
     )
   }
 
-  const total = subtotal + shippingFee
+  // الشحن بيختلف حسب المحافظة، فالرسوم بتتحسب في صفحة إتمام الطلب
+  const total = subtotal
 
   return (
     <div className="py-8 sm:py-12">
@@ -75,12 +76,12 @@ export default function Cart() {
               )}
               <div className="flex items-center justify-between">
                 <span className="text-[var(--color-text-muted)]">الشحن</span>
-                <span>{formatPrice(shippingFee, currency)}</span>
+                <span className="text-[var(--color-text-muted)]">يُحسب عند إتمام الطلب</span>
               </div>
             </div>
 
             <div className="mt-4 flex items-center justify-between border-t border-[var(--color-border)] pt-4 text-base font-semibold">
-              <span>الإجمالي</span>
+              <span>الإجمالي (قبل الشحن)</span>
               <span>{formatPrice(total, currency)}</span>
             </div>
 

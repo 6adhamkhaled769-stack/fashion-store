@@ -5,6 +5,8 @@ import AssetUploader from '@/components/admin/AssetUploader'
 import ColorField from '@/components/admin/ColorField'
 import { useStoreConfig } from '@/context/StoreConfigContext'
 import { updateStoreSettings } from '@/services/storeSettingsService'
+import { updateShippingRates } from '@/services/shippingService'
+import { EGYPT_GOVERNORATES } from '@/lib/egyptGovernorates'
 
 const inputClass =
   'h-11 w-full rounded-[3px] border border-[var(--color-border)] bg-transparent px-3 text-sm outline-none focus-visible:border-[var(--color-secondary)]'
@@ -35,6 +37,8 @@ export default function AdminSettings() {
 
   const [form, setForm] = useState(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [rates, setRates] = useState(null)
+  const [isSavingRates, setIsSavingRates] = useState(false)
 
   useEffect(() => {
     if (isConfigLoading || form) return
@@ -74,6 +78,47 @@ export default function AdminSettings() {
       toast.error(err.message)
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  // أسعار المحافظات — تُهيَّأ مرة واحدة بعد وصول الإعدادات من Supabase،
+  // والمحافظات اللي لسه ملهاش سعر بتظهر فاضية (يعني الشحن الافتراضي).
+  useEffect(() => {
+    if (isConfigLoading || rates) return
+    setRates(
+      EGYPT_GOVERNORATES.map((governorate) => ({
+        governorate,
+        fee: storeConfig.shippingRates[governorate] ?? '',
+      }))
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isConfigLoading])
+
+  function updateRate(governorate, value) {
+    setRates((prev) =>
+      prev.map((rate) => (rate.governorate === governorate ? { ...rate, fee: value } : rate))
+    )
+  }
+
+  async function handleSaveRates() {
+    const invalid = rates.find((rate) => rate.fee !== '' && (Number.isNaN(Number(rate.fee)) || Number(rate.fee) < 0))
+    if (invalid) {
+      toast.error(`سعر شحن غير صحيح: ${invalid.governorate}`)
+      return
+    }
+
+    setIsSavingRates(true)
+    try {
+      const filled = rates
+        .filter((rate) => rate.fee !== '')
+        .map((rate) => ({ governorate: rate.governorate, fee: Number(rate.fee) }))
+      await updateShippingRates(filled)
+      await refreshStoreConfig()
+      toast.success('تم حفظ أسعار الشحن')
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setIsSavingRates(false)
     }
   }
 
@@ -222,6 +267,42 @@ export default function AdminSettings() {
               </select>
             </div>
           </div>
+        </section>
+
+        {/* الشحن حسب المحافظة */}
+        <section className="space-y-4 border-t border-[var(--color-border)] pt-6">
+          <h2 className="text-sm font-semibold text-[var(--color-text-muted)]">الشحن حسب المحافظة</h2>
+
+          <p className="text-xs text-[var(--color-text-muted)]">
+            سعر الشحن لكل محافظة بيظهر للعميل في صفحة إتمام الطلب وبيتسجل في الطلب نفسه. رسوم الشحن الافتراضية فوق
+            بتُستخدم لأي محافظة ملهاش سعر متسجل (محافظة جديدة مثلًا).
+          </p>
+
+          {rates && (
+            <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {rates.map((rate) => (
+                  <div key={rate.governorate} className="flex items-center gap-2">
+                    <label className="w-24 shrink-0 text-sm">{rate.governorate}</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      inputMode="decimal"
+                      value={rate.fee}
+                      onChange={(e) => updateRate(rate.governorate, e.target.value)}
+                      placeholder={String(form.shippingFee ?? '')}
+                      className={inputClass}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <Button type="button" variant="outline" size="md" isLoading={isSavingRates} onClick={handleSaveRates}>
+                حفظ أسعار الشحن
+              </Button>
+            </>
+          )}
         </section>
 
         <Button type="submit" variant="primary" size="lg" isLoading={isSaving}>

@@ -28,7 +28,7 @@ const PHONE_REGEX = /^01[0125][0-9]{8}$/
 export default function Checkout() {
   const { items, subtotal, totalSavings, clearCart } = useCart()
   const { user, isAuthenticated } = useAuth()
-  const { currency, shippingFee } = useStoreConfig()
+  const { currency, getShippingFee } = useStoreConfig()
 
   const [form, setForm] = useState({
     name: user?.name ?? '',
@@ -42,7 +42,9 @@ export default function Checkout() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [placedOrder, setPlacedOrder] = useState(null)
 
-  const total = subtotal + shippingFee
+  // الشحن بيتحدد حسب المحافظة المختارة — قبل ما يختارها مفيش رقم شحن بعد
+  const governorateShipping = getShippingFee(form.governorate)
+  const total = subtotal + (governorateShipping ?? 0)
 
   function updateField(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }))
@@ -259,7 +261,11 @@ export default function Checkout() {
               )}
               <div className="flex items-center justify-between">
                 <span className="text-[var(--color-text-muted)]">الشحن</span>
-                <span>{formatPrice(shippingFee, currency)}</span>
+                <span>
+                  {governorateShipping == null
+                    ? 'اختاري المحافظة'
+                    : formatPrice(governorateShipping, currency)}
+                </span>
               </div>
             </div>
 
