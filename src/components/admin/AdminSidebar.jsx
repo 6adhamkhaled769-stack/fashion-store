@@ -1,9 +1,11 @@
 import { NavLink, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import {
   LayoutDashboard, Package, Layers, ShoppingBag, Users, Ticket, Settings, LogOut, Store,
 } from 'lucide-react'
 import Logo from '@/components/ui/Logo'
 import { useAuth } from '@/context/AuthContext'
+import { getPendingOrdersCount } from '@/services/adminStatsService'
 import { cn } from '@/utils/cn'
 
 const NAV_ITEMS = [
@@ -23,6 +25,25 @@ const NAV_ITEMS = [
 export default function AdminSidebar({ onNavigate }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+
+  // عدد الطلبات اللي مستنية تأكيد — يظهر كرقم جنب "الطلبات"، ويتحدّث
+  // كل دقيقة، عشان صاحب المتجر يلاحظ الطلبات الجديدة من غير ما يفتحها.
+  const [pendingOrders, setPendingOrders] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    const load = () => {
+      getPendingOrdersCount().then((count) => {
+        if (!cancelled) setPendingOrders(count)
+      })
+    }
+    load()
+    const timer = setInterval(load, 60000)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
+  }, [])
 
   async function handleLogout() {
     await logout()
@@ -54,6 +75,11 @@ export default function AdminSidebar({ onNavigate }) {
           >
             <Icon className="size-4 shrink-0" strokeWidth={1.7} />
             {label}
+            {to === '/admin/orders' && pendingOrders > 0 && (
+              <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--color-secondary)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--color-bg)]">
+                {pendingOrders}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>
