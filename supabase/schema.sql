@@ -954,3 +954,157 @@ grant execute on function public.create_order(jsonb) to anon, authenticated;
 
 comment on function public.create_order(jsonb) is
   'ينشئ طلبًا كاملًا (orders + order_items) كعملية واحدة atomic، مع قفل والتحقق من المخزون الفعلي قبل القبول، وربط الطلب بالمستخدم الحقيقي من auth.uid() فقط.';
+
+
+-- =====================================================================
+-- 12) تحصين أمني (28 نوفمبر 2026) — مطبَّق على قاعدة البيانات الحية
+--     - create_order: كل سطر لازم يكون له منتج فعّال، السعر من جدول
+--       products فقط، الدفع عند الاستلام فقط، حدود للكمية والنصوص.
+--     - منع INSERT المباشر على orders و order_items (الطلبات تُنشأ
+--       عبر create_order فقط).
+--     - trigger يرفض سطر طلب بدون منتج صالح.
+--     - النشرة البريدية: تحقق من صيغة الإيميل.
+-- =====================================================================
+
+-- 1) create_order: strict validation, prices only from products, COD only
+create or replace function public.create_order(payload jsonb)
+ returns table(id uuid, order_number text)
+ language plpgsql
+ security definer
+ set search_path to 'public'
+as $function$
+declare
+  v_order_id     uuid;
+  v_order_number text;
+  v_item         jsonb;
+  v_variant_id   uuid;
+  v_product_id   uuid;
+  v_stock        integer;
+  v_product_name text;
+  v_quantity     integer;
+  v_count        integer;
+begin
+  if coalesce(trim(payload->>'customer_name'), '') = '' then
+    raise exception 'اسم العميل مطلوب';
+  end if;
+  if coalesce(trim(payload->>'phone'), '') = '' then
+    raise exception 'رقم الهاتف مطلوب';
+  end if;
+  if coalesce(trim(payload->>'address'), '') = '' then
+    raise exception 'العنوان مطلوب';
+  end if;
+  if length(payload->>'customer_name') > 100
+     or length(payload->>'address') > 500
+     or length(coalesce(payload->>'notes', '')) > 1000
+     or length(coalesce(payload->>'email', '')) > 254
+     or length(coalesce(payload->>'city', '')) > 100 then
+    raise exception 'بيانات الطلب طويلة جدًا';
+  end if;
+  if length(regexp_replace(payload->>'phone', '[^0-9]', '', 'g')) not between 8 and 15 then
+    raise exception 'رقم الهاتف غير صحيح';
+  end if;
+
+  v_count := jsonb_array_length(coalesce(payload->'items', '[]'::jsonb));
+  if v_count = 0 then
+    raise exception 'لا يمكن إنشاء طلب بدون منتجات';
+  end if;
+  if v_count > 20 then
+    raise exception 'عدد المنتجات في الطلب كبير جدًا';
+  end if;
+
+  insert into public.orders (
+    user_id, customer_name, phone, email, address, city, notes,
+    payment_method, subtotal, shipping_fee, discount_amount, total
+  ) values (
+    auth.uid(),
+    trim(payload->>'customer_name'),
+    trim(payload->>'phone'),
+    nullif(trim(payload->>'email'), ''),
+    trim(payload->>'address'),
+    payload->>'city',
+    payload->>'notes',
+    'cod',
+    0, 0, 0, 0
+  )
+  returning public.orders.id, public.orders.order_number into v_order_id, v_order_number;
+
+  for v_item in select * from jsonb_array_elements(payload->'items')
+  loop
+    v_product_id := nullif(v_item->>'product_id', '')::uuid;
+    v_variant_id := nullif(v_item->>'variant_id', '')::uuid;
+    v_quantity   := coalesce((v_item->>'quantity')::integer, 1);
+
+    if v_product_id is null
+       or not exists (select 1 from public.products p where p.id = v_product_id and p.is_active) then
+      raise exception 'منتج غير متاح';
+    end if;
+
+    if v_quantity < 1 or v_quantity > 10 then
+      raise exception 'الكمية غير صحيحة';
+    end if;
+
+    if v_variant_id is not null then
+      select pv.stock into v_stock
+      from public.product_variants pv
+      where pv.id = v_variant_id and pv.product_id = v_product_id
+      for update;
+
+      if v_stock is null then
+        raise exception 'المتغيّر المطلوب غير موجود';
+      end if;
+
+      if v_stock < v_quantity then
+        select name into v_product_name from public.products where id = v_product_id;
+        raise exception 'الكمية المطلوبة من "%" غير متوفرة، المتوفر حاليًا: % فقط',
+          coalesce(v_product_name, 'المنتج'), v_stock;
+      end if;
+    end if;
+
+    insert into public.order_items (
+      order_id, product_id, variant_id, product_name, size, color_name, unit_price, quantity, line_total
+    ) values (
+      v_order_id, v_product_id, v_variant_id,
+      coalesce(v_item->>'product_name', ''),
+      v_item->>'size', v_item->>'color_name',
+      0, v_quantity, 0
+    );
+  end loop;
+
+  return query select v_order_id, v_order_number;
+end;
+$function$;
+
+-- 2) no direct client inserts into orders / order_items
+drop policy if exists orders_insert_guest_or_own on public.orders;
+drop policy if exists order_items_insert_via_order on public.order_items;
+revoke insert on public.orders from anon, authenticated;
+revoke insert on public.order_items from anon, authenticated;
+
+-- 3) defense in depth: order item must reference a real product
+create or replace function public.fill_order_item_price()
+ returns trigger language plpgsql security definer set search_path to 'public' as $f$
+declare
+  v_price numeric(10, 2);
+  v_name  text;
+begin
+  select price, name into v_price, v_name from public.products where id = new.product_id;
+  if new.product_id is null or v_price is null then
+    raise exception 'منتج غير صالح';
+  end if;
+  new.unit_price := v_price;
+  new.product_name := coalesce(v_name, new.product_name);
+  new.line_total := new.unit_price * new.quantity;
+  return new;
+end;
+$f$;
+
+-- 4) newsletter: valid email + length (only if the table exists)
+do $$
+begin
+  if to_regclass('public.newsletter_subscribers') is not null
+     and not exists (select 1 from pg_constraint where conname = 'newsletter_email_format') then
+    alter table public.newsletter_subscribers
+      add constraint newsletter_email_format
+      check (email ~* '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' and length(email) <= 254);
+  end if;
+end $$;
