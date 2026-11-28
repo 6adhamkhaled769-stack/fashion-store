@@ -1,22 +1,33 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Mail, MapPin, Music2, Phone } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { useStoreConfig } from '@/context/StoreConfigContext'
 import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
 import { FacebookIcon, InstagramIcon } from '@/components/ui/SocialIcons'
+import { subscribeToNewsletter } from '@/services/newsletterService'
 
 export default function Footer() {
   const { name, tagline, description, contact, social } = useStoreConfig()
   const [email, setEmail] = useState('')
   const [subscribed, setSubscribed] = useState(false)
+  const [isSending, setIsSending] = useState(false)
 
-  function handleSubscribe(e) {
+  async function handleSubscribe(e) {
     e.preventDefault()
-    if (!email.trim()) return
-    // TODO(PHASE 9+): ربط النشرة البريدية بخدمة فعلية (Supabase table أو مزوّد بريد).
-    setSubscribed(true)
-    setEmail('')
+    if (!email.trim() || isSending) return
+
+    setIsSending(true)
+    try {
+      await subscribeToNewsletter(email, 'footer')
+      setSubscribed(true)
+      setEmail('')
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setIsSending(false)
+    }
   }
 
   return (
@@ -110,7 +121,7 @@ export default function Footer() {
                   placeholder="بريدك الإلكتروني"
                   className="h-11 w-full min-w-0 rounded-[3px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm outline-none placeholder:text-[var(--color-text-muted)] focus-visible:border-[var(--color-secondary)]"
                 />
-                <Button type="submit" size="sm" variant="primary" className="shrink-0">
+                <Button type="submit" size="sm" variant="primary" className="shrink-0" isLoading={isSending}>
                   اشتراك
                 </Button>
               </form>

@@ -37,6 +37,7 @@ const AdminOrders = lazy(() => import('@/pages/admin/AdminOrders'))
 const AdminCustomers = lazy(() => import('@/pages/admin/AdminCustomers'))
 const AdminCoupons = lazy(() => import('@/pages/admin/AdminCoupons'))
 const AdminSettings = lazy(() => import('@/pages/admin/AdminSettings'))
+const AdminNewsletter = lazy(() => import('@/pages/admin/AdminNewsletter'))
 
 /**
  * شجرة الراوتس الكاملة للمشروع.
@@ -111,6 +112,7 @@ function App() {
             <Route path="customers" element={<AdminCustomers />} />
             <Route path="coupons" element={<AdminCoupons />} />
             <Route path="settings" element={<AdminSettings />} />
+            <Route path="newsletter" element={<AdminNewsletter />} />
           </Route>
         </Routes>
       </Suspense>
