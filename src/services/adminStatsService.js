@@ -29,10 +29,26 @@ export async function getOverviewStats() {
   return {
     totalSales,
     totalOrders: orders.length,
+    pendingOrders: orders.filter((o) => o.status === 'pending').length,
     totalProducts: productsRes.count ?? 0,
     totalCustomers: customersRes.count ?? 0,
     recentOrders: orders.slice(0, 5),
   }
+}
+
+/**
+ * getPendingOrdersCount — عدد الطلبات اللي لسه محتاجة تأكيد (status =
+ * pending). يُستخدم كإشارة تنبيه في قائمة لوحة التحكم، لأن المتجر
+ * دلوقتي مبيبلّغش صاحبه بأي طريقة تانية عند وصول طلب جديد.
+ */
+export async function getPendingOrdersCount() {
+  const { count, error } = await supabase
+    .from('orders')
+    .select('*', { count: 'exact', head: true })
+    .eq('status', 'pending')
+
+  if (error) return 0
+  return count ?? 0
 }
 
 /**

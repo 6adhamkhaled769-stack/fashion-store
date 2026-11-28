@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { AlertCircle, ChevronDown, Search, ShoppingBag } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Button from '@/components/ui/Button'
@@ -23,9 +24,12 @@ const STATUS_TONE_TEXT = {
  */
 export default function AdminOrders() {
   const { currency } = useStoreConfig()
+  // الفلتر الابتدائي ممكن ييجي من اللينك (?status=pending) زي ما بيعمل
+  // تنبيه "طلبات جديدة" في نظرة عامة.
+  const [searchParams] = useSearchParams()
   const [orders, setOrders] = useState([])
   const [search, setSearch] = useState('')
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState(searchParams.get('status') || '')
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(null)
   const [retryKey, setRetryKey] = useState(0)

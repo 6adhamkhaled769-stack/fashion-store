@@ -76,6 +76,27 @@ export default function AdminOverview() {
     <div className="space-y-8">
       <h1 className="font-[var(--font-heading)] text-2xl font-semibold">نظرة عامة</h1>
 
+      {/* طلبات جديدة محتاجة تأكيد — أهم حاجة في الصفحة لو موجودة */}
+      {stats.pendingOrders > 0 && (
+        <Link
+          to="/admin/orders?status=pending"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-secondary)] bg-[var(--color-surface)] px-5 py-4 transition-colors hover:bg-[var(--color-bg)]"
+        >
+          <div className="flex items-center gap-3">
+            <span className="inline-flex size-9 items-center justify-center rounded-full bg-[var(--color-secondary)] text-[var(--color-bg)]">
+              <ShoppingBag className="size-4" strokeWidth={1.9} />
+            </span>
+            <div>
+              <p className="font-medium">
+                عندك {stats.pendingOrders} {stats.pendingOrders === 1 ? 'طلب جديد' : 'طلبات جديدة'} مستنية تأكيد
+              </p>
+              <p className="text-xs text-[var(--color-text-muted)]">اتأكدي من الطلب وكلّمي العميلة قبل الشحن</p>
+            </div>
+          </div>
+          <span className="text-sm font-medium text-[var(--color-secondary)]">افتح الطلبات ←</span>
+        </Link>
+      )}
+
       {/* بطاقات الأرقام */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {STAT_CARDS.map(({ key, label, icon: Icon, isMoney }) => (
