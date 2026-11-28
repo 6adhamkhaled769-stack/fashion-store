@@ -43,6 +43,10 @@ export function CartProvider({ children }) {
   const { user, isAuthenticated, isInitializing } = useAuth()
   const [items, setItems] = useState([])
   const [isSyncing, setIsSyncing] = useState(false)
+  // هل اتحملت السلة من مصدرها الحقيقي بعد (localStorage للزائر أو Supabase للمسجّل)؟
+  // قبل كده ممنوع نكتب السلة في localStorage، لأن الكتابة الأولى كانت بتحصل
+  // بقيمة فاضية قبل القراءة فتضيّع سلة الزائر عند أي إعادة تحميل للصفحة.
+  const [isHydrated, setIsHydrated] = useState(false)
   const hasMergedRef = useRef(false)
 
   // تحميل/تبديل مصدر البيانات عند تغيّر حالة تسجيل الدخول
@@ -52,6 +56,7 @@ export function CartProvider({ children }) {
 
     async function loadForGuest() {
       setItems(readLocalCart())
+      setIsHydrated(true)
     }
 
     async function loadForUser() {
@@ -68,6 +73,7 @@ export function CartProvider({ children }) {
         }
         const remoteItems = await cartService.getCartItems(user.id)
         if (!cancelled) setItems(remoteItems)
+        if (!cancelled) setIsHydrated(true)
       } finally {
         if (!cancelled) setIsSyncing(false)
       }
@@ -85,10 +91,10 @@ export function CartProvider({ children }) {
     }
   }, [isAuthenticated, isInitializing, user?.id])
 
-  // حفظ محلي فقط في وضع الزائر
+  // حفظ محلي فقط في وضع الزائر — وبعد تحميل السلة فقط
   useEffect(() => {
-    if (!isAuthenticated) writeLocalCart(items)
-  }, [items, isAuthenticated])
+    if (!isAuthenticated && isHydrated) writeLocalCart(items)
+  }, [items, isAuthenticated, isHydrated])
 
   async function addItem(product, { size, color, quantity = 1, variantId = null } = {}) {
     if (isAuthenticated) {
