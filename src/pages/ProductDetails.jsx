@@ -51,7 +51,9 @@ export default function ProductDetails() {
         if (cancelled) return
         setProduct(p)
         setSelectedColor(p?.colors?.[0] ?? null)
-        setSelectedSize(p?.sizes?.[0] ?? null)
+        // المقاس مبيتحددش لوحده: العميلة لازم تختار بنفسها، عشان مايجلناش
+        // طلب بمقاس غلط من غير ما تقصد.
+        setSelectedSize(null)
         setQuantity(1)
       })
       .catch(() => {
