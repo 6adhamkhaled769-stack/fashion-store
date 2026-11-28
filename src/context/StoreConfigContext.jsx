@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { defaultStoreConfig } from '@/lib/defaultStoreConfig'
 import { getStoreSettings } from '@/services/storeSettingsService'
+import { getShippingRates } from '@/services/shippingService'
 
 const StoreConfigContext = createContext({ storeConfig: defaultStoreConfig, isLoading: true })
 
@@ -17,14 +18,16 @@ const StoreConfigContext = createContext({ storeConfig: defaultStoreConfig, isLo
  */
 export function StoreConfigProvider({ children }) {
   const [storeConfig, setStoreConfig] = useState(defaultStoreConfig)
+  const [shippingRates, setShippingRates] = useState({})
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
     let isMounted = true
 
-    getStoreSettings().then((config) => {
+    Promise.all([getStoreSettings(), getShippingRates()]).then(([config, rates]) => {
       if (isMounted) {
         setStoreConfig(config)
+        setShippingRates(rates)
         setIsLoading(false)
       }
     })
@@ -41,9 +44,23 @@ export function StoreConfigProvider({ children }) {
    * بدون الحاجة لإعادة تحميل الصفحة يدويًا.
    */
   async function refreshStoreConfig() {
-    const config = await getStoreSettings()
+    const [config, rates] = await Promise.all([getStoreSettings(), getShippingRates()])
     setStoreConfig(config)
+    setShippingRates(rates)
     return config
+  }
+
+  /**
+   * getShippingFee — رسوم الشحن لمحافظة معيّنة. بترجع null لو
+   * مفيش محافظة متختارة بعد (صفحة الدفع بتعرض "اختاري المحافظة"
+   * وقتها)، وبترجع الرسوم الافتراضية لو المحافظة مش متعرّفة.
+   * نفس المنطق مطبَّق في السيرفر (shipping_fee_for) عشان الرقم اللي
+   * العميل بيشوفه هو نفسه اللي بيتسجل في الطلب.
+   */
+  function getShippingFee(governorate) {
+    if (!governorate) return null
+    const rate = shippingRates[governorate]
+    return rate == null ? storeConfig.shippingFee ?? 0 : rate
   }
 
   // حقن ألوان المتجر كمتغيرات CSS في وقت التشغيل، حتى تنعكس فورًا
@@ -77,7 +94,11 @@ export function StoreConfigProvider({ children }) {
     link.href = storeConfig.faviconUrl
   }, [storeConfig.faviconUrl])
 
-  const value = useMemo(() => ({ ...storeConfig, isLoading, refreshStoreConfig }), [storeConfig, isLoading])
+  const value = useMemo(
+    () => ({ ...storeConfig, isLoading, shippingRates, getShippingFee, refreshStoreConfig }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [storeConfig, shippingRates, isLoading]
+  )
 
   return (
     <StoreConfigContext.Provider value={value}>
