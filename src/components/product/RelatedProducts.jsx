@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Container from '@/components/ui/Container'
 import SectionHeader from '@/components/home/SectionHeader'
 import ProductCard from '@/components/home/ProductCard'
+import { cn } from '@/utils/cn'
 import { getRelatedProducts } from '@/services/productsService'
 
 function SkeletonCard() {
@@ -44,12 +45,20 @@ export default function RelatedProducts({ categorySlug, excludeSlug }) {
 
   if (!isLoading && items.length === 0) return null
 
+  const gridClass =
+    isLoading || items.length >= 4
+      ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
+      : items.length === 3
+        ? 'mx-auto max-w-4xl grid-cols-2 sm:grid-cols-3'
+        : 'mx-auto max-w-xl grid-cols-2'
+
   return (
     <section className="border-t border-[var(--color-border)] bg-[var(--color-surface)] py-14 sm:py-20">
       <Container>
         <SectionHeader eyebrow="أكملي الإطلالة" title="قد يعجبك أيضًا" />
 
-        <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
+        {/* لو المنتجات أقل من 4، نضيّق الشبكة ونوسّطها بدل فراغ على جنب */}
+        <div className={cn('grid gap-x-4 gap-y-8', gridClass)}>
           {isLoading
             ? Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
             : items.map((product) => <ProductCard key={product.id} product={product} />)}
