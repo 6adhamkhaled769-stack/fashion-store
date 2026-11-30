@@ -56,6 +56,7 @@ export default function AdminSettings() {
       colors: { ...storeConfig.colors },
       contact: { ...storeConfig.contact },
       social: { ...storeConfig.social },
+      transfer: { ...storeConfig.transfer },
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isConfigLoading])
@@ -247,6 +248,65 @@ export default function AdminSettings() {
               <input dir="ltr" value={form.social.tiktok} onChange={(e) => updateNested('social', 'tiktok', e.target.value)} placeholder="https://tiktok.com/@..." className={inputClass + ' text-start'} />
             </div>
           </div>
+        </section>
+
+        {/* الدفع بالتحويل */}
+        <section className="space-y-4 border-t border-[var(--color-border)] pt-6">
+          <h2 className="text-sm font-semibold text-[var(--color-text-muted)]">الدفع بالتحويل</h2>
+
+          <p className="text-xs text-[var(--color-text-muted)]">
+            لو فعّلت الخيار ده، العميل يقدر يدفع بتحويل محفظة أو إنستا باي بدل الكاش عند الاستلام. كل طريقة
+            بتظهر في صفحة إتمام الطلب بس لو بياناتها مكتوبة تحت. انتبه: الرقم والعنوان اللي هنا بيظهروا
+            لأي عميل على صفحة الدفع — الأفضل رقم/حساب مخصوص للمتجر.
+          </p>
+
+          <label className="flex cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              checked={form.transfer?.enabled ?? false}
+              onChange={(e) => updateNested('transfer', 'enabled', e.target.checked)}
+              className="size-4 accent-[var(--color-text)]"
+            />
+            <span className="text-sm font-medium">تفعيل الدفع بالتحويل في صفحة إتمام الطلب</span>
+          </label>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-sm font-medium">اسم المحفظة</label>
+              <input
+                value={form.transfer?.walletName ?? ''}
+                onChange={(e) => updateNested('transfer', 'walletName', e.target.value)}
+                placeholder="مثال: اتصالات كاش"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium">رقم المحفظة</label>
+              <input
+                dir="ltr"
+                value={form.transfer?.walletNumber ?? ''}
+                onChange={(e) => updateNested('transfer', 'walletNumber', e.target.value)}
+                placeholder="01112345678"
+                className={inputClass + ' text-start'}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-sm font-medium">عنوان إنستا باي (InstaPay Address)</label>
+            <input
+              dir="ltr"
+              value={form.transfer?.instapayHandle ?? ''}
+              onChange={(e) => updateNested('transfer', 'instapayHandle', e.target.value)}
+              placeholder="name@instapay"
+              className={inputClass + ' text-start'}
+            />
+          </div>
+
+          <p className="text-xs text-[var(--color-text-muted)]">
+            طلبات التحويل بتفضل "بانتظار التأكيد" في صفحة الطلبات لحد ما تطابق الإشعار في تطبيقك
+            (المبلغ + المرسل + الوقت) وتدوس "تأكيد استلام التحويل" بنفسك — مفيش تأكيد تلقائي.
+          </p>
         </section>
 
         {/* الشحن والعملة */}

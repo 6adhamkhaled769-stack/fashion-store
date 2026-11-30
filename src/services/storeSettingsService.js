@@ -42,6 +42,13 @@ function mapRowToStoreConfig(row) {
     },
 
     announcement: row.announcement || defaultStoreConfig.announcement,
+
+    transfer: {
+      enabled: row.transfer_enabled ?? defaultStoreConfig.transfer.enabled,
+      walletName: row.transfer_wallet_name || defaultStoreConfig.transfer.walletName,
+      walletNumber: row.transfer_wallet_number || defaultStoreConfig.transfer.walletNumber,
+      instapayHandle: row.instapay_handle || defaultStoreConfig.transfer.instapayHandle,
+    },
   }
 }
 
@@ -92,6 +99,13 @@ export async function updateStoreSettings(config) {
     tiktok: config.social?.tiktok || null,
     shipping_fee: Number(config.shippingFee) || 0,
     currency: config.currency,
+  }
+
+  if (config.transfer) {
+    payload.transfer_enabled = Boolean(config.transfer.enabled)
+    payload.transfer_wallet_name = config.transfer.walletName || null
+    payload.transfer_wallet_number = config.transfer.walletNumber || null
+    payload.instapay_handle = config.transfer.instapayHandle || null
   }
 
   if (config.colors?.primary) payload.primary_color = config.colors.primary

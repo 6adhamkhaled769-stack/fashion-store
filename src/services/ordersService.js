@@ -45,7 +45,7 @@ export async function getOrdersForUser(userId) {
  * لكل هذا، لا حاجة لإرسال userId أو subtotal/shippingFee/total من
  * هنا أصلًا — القاعدة تتولّى كل ذلك بشكل صحيح ومضمون.
  */
-export async function createOrder({ customer, items }) {
+export async function createOrder({ customer, items, paymentMethod = 'cod', transferReference, transferReceiptPath }) {
   const payload = {
     customer_name: customer.name,
     phone: customer.phone,
@@ -53,7 +53,7 @@ export async function createOrder({ customer, items }) {
     address: customer.address,
     city: customer.governorate,
     notes: customer.notes || null,
-    payment_method: 'cod',
+    payment_method: paymentMethod,
     items: items.map((item) => ({
       product_id: item.productId,
       variant_id: item.variantId ?? null,
@@ -65,6 +65,14 @@ export async function createOrder({ customer, items }) {
     })),
   }
 
+  // بيانات التحويل (محفظة إلكترونية / إنستا باي) — تُرسَل فقط مع طرق
+  // التحويل، والتحقق الإلزامي منها في قاعدة البيانات (create_order):
+  // تفعيل الخيار من الإعدادات + صحة المرجع حسب الطريقة.
+  if (paymentMethod === 'transfer_wallet' || paymentMethod === 'transfer_instapay') {
+    payload.transfer_reference = transferReference?.trim() || null
+    payload.transfer_receipt_path = transferReceiptPath || null
+  }
+
   const { data, error } = await supabase.rpc('create_order', { payload })
 
   if (error) {
@@ -74,6 +82,37 @@ export async function createOrder({ customer, items }) {
   }
 
   return data?.[0]
+}
+
+const RECEIPTS_BUCKET = 'payment-receipts'
+const MAX_RECEIPT_SIZE_MB = 5
+const ALLOWED_RECEIPT_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
+/**
+ * uploadTransferReceipt — يرفع صورة إيصال التحويل إلى bucket خاص
+ * (payment-receipts) ويرجع مسارها فقط (وليس رابطًا عامًا — الصور
+ * خاصة ولا يقرأها إلا الأدمن عبر رابط موقَّت). اختيارية: الطلب يمكن
+ * أن يُنشأ بدون إيصال ويُطابَق بالمرجع والمبلغ والوقت.
+ */
+export async function uploadTransferReceipt(file) {
+  if (!ALLOWED_RECEIPT_TYPES.includes(file.type)) {
+    throw new Error('صيغة الصورة غير مدعومة — استخدمي JPG أو PNG أو WebP')
+  }
+  if (file.size > MAX_RECEIPT_SIZE_MB * 1024 * 1024) {
+    throw new Error(`حجم الصورة أكبر من ${MAX_RECEIPT_SIZE_MB} ميجا`)
+  }
+
+  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+  const random = Math.random().toString(36).slice(2, 10)
+  const path = `receipt-${Date.now()}-${random}.${ext}`
+
+  const { error } = await supabase.storage.from(RECEIPTS_BUCKET).upload(path, file, {
+    cacheControl: '3600',
+    upsert: false,
+  })
+  if (error) throw new Error('تعذّر رفع صورة الإيصال — أكملي الطلب بدونها أو حاولي مرة أخرى')
+
+  return path
 }
 
 /**

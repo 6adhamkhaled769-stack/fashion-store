@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CheckCircle2, ShoppingBag, Truck, Wallet } from 'lucide-react'
+import { CheckCircle2, ImagePlus, ShoppingBag, Wallet } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
@@ -8,8 +8,9 @@ import Seo from '@/components/common/Seo'
 import { useCart } from '@/context/CartContext'
 import { useAuth } from '@/context/AuthContext'
 import { useStoreConfig } from '@/context/StoreConfigContext'
-import { createOrder } from '@/services/ordersService'
+import { createOrder, uploadTransferReceipt } from '@/services/ordersService'
 import { EGYPT_GOVERNORATES } from '@/lib/egyptGovernorates'
+import { isTransferMethod } from '@/lib/paymentMethods'
 import { formatPrice } from '@/utils/formatPrice'
 
 const inputClass =
@@ -20,15 +21,18 @@ const PHONE_REGEX = /^01[0125][0-9]{8}$/
 /**
  * Checkout — صفحة إتمام الطلب (PHASE 10، الجزء 1/2).
  *
- * الدفع عند الاستلام (COD) هو الطريقة الوحيدة المتاحة حاليًا — عمود
- * payment_method في جدول orders جاهز أصلًا لإضافة "دفع إلكتروني"
- * لاحقًا دون أي تعديل على بنية الجدول (راجع supabase/schema.sql).
+ * طرق الدفع: الدفع عند الاستلام (COD) دائمًا متاح، وبجانبه الدفع
+ * بالتحويل (محفظة إلكترونية / إنستا باي) عند تفعيله من إعدادات
+ * المتجر — خيار التحويل لا يظهر للعميل إلا إذا فعّله الأدمن وملأ
+ * بيانات التحويل (رقم المحفظة / عنوان إنستا باي) من لوحة التحكم.
+ * طلب التحويل يُسجَّل بحالة دفع "بانتظار التأكيد" حتى يطابق الأدمن
+ * التحويل يدويًا (راجع lib/paymentMethods.js وقسم 13 في schema.sql).
  * يدعم الزائر غير المسجَّل (Guest Checkout) والمستخدم المسجَّل معًا.
  */
 export default function Checkout() {
   const { items, subtotal, totalSavings, clearCart } = useCart()
   const { user, isAuthenticated } = useAuth()
-  const { currency, getShippingFee } = useStoreConfig()
+  const { currency, getShippingFee, transfer } = useStoreConfig()
 
   const [form, setForm] = useState({
     name: user?.name ?? '',
@@ -38,9 +42,24 @@ export default function Checkout() {
     address: '',
     notes: '',
   })
+  const [paymentMethod, setPaymentMethod] = useState('cod')
+  const [transferReference, setTransferReference] = useState('')
+  const [receiptFile, setReceiptFile] = useState(null)
   const [errors, setErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [placedOrder, setPlacedOrder] = useState(null)
+
+  // خيارات الدفع بالتحويل تظهر فقط عند تفعيلها وملء بياناتها من لوحة التحكم
+  const walletName = transfer?.walletName || 'المحفظة الإلكترونية'
+  const paymentOptions = [
+    { id: 'cod', label: 'الدفع عند الاستلام (كاش)' },
+    transfer?.enabled && transfer?.walletNumber
+      ? { id: 'transfer_wallet', label: `تحويل ${walletName}` }
+      : null,
+    transfer?.enabled && transfer?.instapayHandle
+      ? { id: 'transfer_instapay', label: 'تحويل إنستا باي (InstaPay)' }
+      : null,
+  ].filter(Boolean)
 
   // الشحن بيتحدد حسب المحافظة المختارة — قبل ما يختارها مفيش رقم شحن بعد
   const governorateShipping = getShippingFee(form.governorate)
@@ -56,6 +75,19 @@ export default function Checkout() {
     if (!PHONE_REGEX.test(form.phone.trim())) next.phone = 'رقم هاتف مصري غير صحيح (مثال: 01012345678)'
     if (!form.governorate) next.governorate = 'اختاري المحافظة'
     if (!form.address.trim() || form.address.trim().length < 8) next.address = 'اكتبي عنوانًا تفصيليًا (شارع، رقم عقار...)'
+
+    // بيانات مرسل التحويل إجبارية مع طرق التحويل — بنطابقها مع
+    // إشعار التحويل (المبلغ + المرسل + الوقت) قبل تأكيد الطلب.
+    if (paymentMethod === 'transfer_wallet') {
+      const digits = transferReference.replace(/[^0-9]/g, '')
+      if (digits.length < 8 || digits.length > 15) {
+        next.transferReference = 'اكتبي رقم المحفظة اللي حوّلتي منها (مثال: 01112345678)'
+      }
+    }
+    if (paymentMethod === 'transfer_instapay' && !/^\S+@\S+$/.test(transferReference.trim())) {
+      next.transferReference = 'اكتبي عنوان إنستا باي بتاعك (مثال: name@instapay)'
+    }
+
     setErrors(next)
     return Object.keys(next).length === 0
   }
@@ -66,8 +98,22 @@ export default function Checkout() {
 
     setIsSubmitting(true)
     try {
-      const order = await createOrder({ customer: form, items })
-      setPlacedOrder(order)
+      // صورة الإيصال اختيارية — نرفعها قبل إنشاء الطلب ونرسل مسارها
+      // فقط (bucket خاص، يقرأه الأدمن برابط موقَّت).
+      let receiptPath = null
+      if (isTransferMethod(paymentMethod) && receiptFile) {
+        receiptPath = await uploadTransferReceipt(receiptFile)
+      }
+
+      const order = await createOrder({
+        customer: form,
+        items,
+        paymentMethod,
+        transferReference,
+        transferReceiptPath: receiptPath,
+      })
+      // نحفظ الإجمالي وقت الطلب لأن clearCart هتصفر subtotal بعدها
+      setPlacedOrder({ ...order, totalAmount: total })
       await clearCart()
       toast.success('تم استلام طلبك بنجاح')
     } catch (err) {
@@ -87,9 +133,25 @@ export default function Checkout() {
         <p className="text-[var(--color-text-muted)]">
           رقم الطلب: <span className="font-medium text-[var(--color-text)]">{placedOrder.order_number}</span>
         </p>
-        <p className="max-w-sm text-sm text-[var(--color-text-muted)]">
-          هنتواصل معاكِ على رقم الهاتف لتأكيد الطلب قبل الشحن. الدفع عند الاستلام.
-        </p>
+        {isTransferMethod(paymentMethod) ? (
+          <div className="max-w-sm space-y-2 text-sm text-[var(--color-text-muted)]">
+            <p>
+              طلبك قيد الانتظار لحد ما نتأكد من تحويل{' '}
+              <span className="font-semibold text-[var(--color-text)]">{formatPrice(placedOrder.totalAmount, currency)}</span>.
+            </p>
+            <p>
+              لو لسه محوّلتيش، حوّلي على:{' '}
+              <span dir="ltr" className="font-semibold text-[var(--color-text)]">
+                {paymentMethod === 'transfer_wallet' ? transfer.walletNumber : transfer.instapayHandle}
+              </span>
+            </p>
+            <p>أول ما يوصل التحويل هنجهّز طلبك ونتواصل معاكِ.</p>
+          </div>
+        ) : (
+          <p className="max-w-sm text-sm text-[var(--color-text-muted)]">
+            هنتواصل معاكِ على رقم الهاتف لتأكيد الطلب قبل الشحن. الدفع عند الاستلام.
+          </p>
+        )}
         <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
           <Button as={Link} to="/products" variant="outline" size="md">
             متابعة التسوق
@@ -215,17 +277,92 @@ export default function Checkout() {
             <div>
               <p className="mb-2 text-sm font-medium">طريقة الدفع</p>
               <div className="space-y-2">
-                <label className="flex cursor-pointer items-center gap-3 rounded-[var(--radius-sm)] border border-[var(--color-text)] bg-[var(--color-surface)] p-3.5">
-                  <input type="radio" name="payment" checked readOnly className="accent-[var(--color-text)]" />
-                  <Wallet className="size-4 text-[var(--color-text)]" strokeWidth={1.7} />
-                  <span className="text-sm font-medium">الدفع عند الاستلام (COD)</span>
-                </label>
-                <label className="flex items-center gap-3 rounded-[var(--radius-sm)] border border-[var(--color-border)] p-3.5 opacity-50">
-                  <input type="radio" name="payment" disabled />
-                  <Truck className="size-4" strokeWidth={1.7} />
-                  <span className="text-sm">الدفع الإلكتروني — قريبًا</span>
-                </label>
+                {paymentOptions.map((option) => {
+                  const isSelected = paymentMethod === option.id
+                  return (
+                    <label
+                      key={option.id}
+                      className={`flex cursor-pointer items-center gap-3 rounded-[var(--radius-sm)] border p-3.5 ${
+                        isSelected
+                          ? 'border-[var(--color-text)] bg-[var(--color-surface)]'
+                          : 'border-[var(--color-border)]'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="payment"
+                        value={option.id}
+                        checked={isSelected}
+                        onChange={() => setPaymentMethod(option.id)}
+                        className="accent-[var(--color-text)]"
+                      />
+                      <Wallet className="size-4 text-[var(--color-text)]" strokeWidth={1.7} />
+                      <span className="text-sm font-medium">{option.label}</span>
+                    </label>
+                  )
+                })}
               </div>
+
+              {/* بوكس التحويل: الوجهة + الخطوات + مرجع المرسل + إيصال اختياري */}
+              {isTransferMethod(paymentMethod) && (
+                <div className="mt-3 space-y-3 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                  <div>
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      حوّلي <span className="font-semibold text-[var(--color-text)]">{formatPrice(total, currency)}</span> على:
+                    </p>
+                    <p dir="ltr" className="mt-1 text-center text-lg font-semibold tracking-wide">
+                      {paymentMethod === 'transfer_wallet' ? transfer.walletNumber : transfer.instapayHandle}
+                    </p>
+                  </div>
+
+                  <ol className="list-decimal space-y-1 pe-4 text-xs text-[var(--color-text-muted)]">
+                    <li>حوّلي المبلغ من تطبيقك على {paymentMethod === 'transfer_wallet' ? 'الرقم' : 'العنوان'} اللي فوق.</li>
+                    <li>اكتبي {paymentMethod === 'transfer_wallet' ? 'رقم المحفظة اللي حوّلتي منها' : 'عنوان إنستا باي بتاعك'} في الخانة تحت.</li>
+                    <li>أكّدي الطلب — وهنراجع التحويل ونجهّز طلبك.</li>
+                  </ol>
+
+                  <div>
+                    <label htmlFor="transfer-reference" className="mb-1.5 block text-sm font-medium">
+                      {paymentMethod === 'transfer_wallet' ? 'رقم المحفظة اللي حوّلتي منها' : 'عنوان إنستا باي بتاعك'}
+                    </label>
+                    <input
+                      id="transfer-reference"
+                      dir="ltr"
+                      placeholder={paymentMethod === 'transfer_wallet' ? '01112345678' : 'name@instapay'}
+                      value={transferReference}
+                      onChange={(e) => setTransferReference(e.target.value)}
+                      className={inputClass}
+                    />
+                    {errors.transferReference && (
+                      <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.transferReference}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="transfer-receipt" className="mb-1.5 block text-sm font-medium">
+                      صورة إيصال التحويل <span className="text-[var(--color-text-muted)]">(اختياري)</span>
+                    </label>
+                    <label
+                      htmlFor="transfer-receipt"
+                      className="flex cursor-pointer items-center gap-2 rounded-[3px] border border-dashed border-[var(--color-border)] px-3 py-2.5 text-sm text-[var(--color-text-muted)]"
+                    >
+                      <ImagePlus className="size-4" strokeWidth={1.7} />
+                      <span dir="auto">{receiptFile ? receiptFile.name : 'اختاري صورة من موبايلك'}</span>
+                    </label>
+                    <input
+                      id="transfer-receipt"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      onChange={(e) => setReceiptFile(e.target.files?.[0] ?? null)}
+                    />
+                  </div>
+
+                  <p className="text-xs text-[var(--color-text-muted)]">
+                    طلبك هيفضل "قيد الانتظار" لحد ما نتأكد إن التحويل وصل، وبعدها بنبدأ التجهيز على طول.
+                  </p>
+                </div>
+              )}
             </div>
 
             <Button type="submit" variant="primary" size="lg" isLoading={isSubmitting} className="w-full lg:hidden">

@@ -2,7 +2,8 @@ import { supabase } from '@/lib/supabaseClient'
 
 const ADMIN_ORDER_SELECT = `
   id, order_number, customer_name, phone, email, address, city, notes, status,
-  payment_method, subtotal, discount_amount, shipping_fee, total, created_at,
+  payment_method, payment_status, transfer_reference, transfer_receipt_path,
+  subtotal, discount_amount, shipping_fee, total, created_at,
   order_items ( id, product_name, size, color_name, unit_price, quantity, line_total )
 `
 
@@ -32,4 +33,35 @@ export async function listOrders({ search, status } = {}) {
 export async function updateOrderStatus(id, status) {
   const { error } = await supabase.from('orders').update({ status }).eq('id', id)
   if (error) throw new Error('تعذّر تحديث حالة الطلب')
+}
+
+/**
+ * markTransferPaid — تأكيد استلام التحويل يدويًا بعد مطابقة إشعار
+ * التطبيق (المبلغ + المرسل + الوقت). لا يوجد تأكيد تلقائي أبدًا.
+ */
+export async function markTransferPaid(id) {
+  const { error } = await supabase.from('orders').update({ payment_status: 'paid' }).eq('id', id)
+  if (error) throw new Error('تعذّر تأكيد استلام التحويل')
+}
+
+/** markTransferNotReceived — التحويل لم يصل: يُسجَّل فشل الدفع ويُلغى الطلب. */
+export async function markTransferNotReceived(id) {
+  const { error } = await supabase
+    .from('orders')
+    .update({ payment_status: 'failed', status: 'cancelled' })
+    .eq('id', id)
+  if (error) throw new Error('تعذّر تحديث الطلب')
+}
+
+/**
+ * getReceiptSignedUrl — رابط موقَّت قصير العمر (٥ دقائق) لصورة إيصال
+ * التحويل من bucket الخاص payment-receipts. الصور ليست عامة؛ الرابط
+ * الموقَّت هو الطريقة الوحيدة لعرضها ويملكه الأدمن فقط بموجب RLS.
+ */
+export async function getReceiptSignedUrl(path) {
+  const { data, error } = await supabase.storage
+    .from('payment-receipts')
+    .createSignedUrl(path, 300)
+  if (error || !data?.signedUrl) throw new Error('تعذّر فتح صورة الإيصال')
+  return data.signedUrl
 }

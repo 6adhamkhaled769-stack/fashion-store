@@ -43,4 +43,13 @@ export const defaultStoreConfig = {
   },
 
   announcement: 'شحن لجميع المحافظات — الدفع عند الاستلام متاح الآن',
+
+  // الدفع بالتحويل (محفظة إلكترونية / إنستا باي) — مغلق افتراضيًا ولا
+  // يظهر للعميل إلا بعد تفعيله وملء البيانات من لوحة التحكم.
+  transfer: {
+    enabled: false,
+    walletName: '',
+    walletNumber: '',
+    instapayHandle: '',
+  },
 }
