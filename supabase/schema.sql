@@ -1217,7 +1217,7 @@ begin
   end if;
 
   if v_payment <> 'cod' then
-    select * into v_settings from public.store_settings where id = 1;
+    select s.* into v_settings from public.store_settings s where s.id = 1;
     if not coalesce(v_settings.transfer_enabled, false) then
       raise exception 'الدفع بالتحويل غير متاح حاليًا';
     end if;
