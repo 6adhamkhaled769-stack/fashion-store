@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AlertCircle, ChevronDown, Search, ShoppingBag } from 'lucide-react'
+import { AlertCircle, ChevronDown, ImageIcon, Search, ShoppingBag } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Button from '@/components/ui/Button'
 import { useStoreConfig } from '@/context/StoreConfigContext'
-import { listOrders, updateOrderStatus } from '@/services/adminOrdersService'
+import {
+  listOrders,
+  updateOrderStatus,
+  markTransferPaid,
+  markTransferNotReceived,
+  getReceiptSignedUrl,
+} from '@/services/adminOrdersService'
 import { ORDER_STATUSES } from '@/lib/mockOrders'
+import { isTransferMethod, paymentMethodLabel, PAYMENT_STATUS_LABELS } from '@/lib/paymentMethods'
 import { formatPrice } from '@/utils/formatPrice'
 import { cn } from '@/utils/cn'
 
@@ -67,6 +74,50 @@ export default function AdminOrders() {
       toast.error(err.message)
     } finally {
       setBusyId(null)
+    }
+  }
+
+  async function handleMarkTransferPaid(orderId) {
+    // تحذير مقصود قبل التأكيد: صورة الإيصال وحدها ليست إثبات دفع.
+    const sure = window.confirm(
+      'متأكدش غير لو التحويل ظاهر فعلاً في تطبيقك (بنفس المبلغ وبيانات المرسل). تأكيد استلام التحويل؟'
+    )
+    if (!sure) return
+    setBusyId(orderId)
+    try {
+      await markTransferPaid(orderId)
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, payment_status: 'paid' } : o)))
+      toast.success('تم تأكيد استلام التحويل')
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function handleTransferNotReceived(orderId) {
+    const sure = window.confirm('هيتسجّل إن التحويل ماوصلش ويتلغى الطلب. متأكد؟')
+    if (!sure) return
+    setBusyId(orderId)
+    try {
+      await markTransferNotReceived(orderId)
+      setOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? { ...o, payment_status: 'failed', status: 'cancelled' } : o))
+      )
+      toast.success('تم تسجيل إن التحويل لم يصل وإلغاء الطلب')
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function handleViewReceipt(path) {
+    try {
+      const url = await getReceiptSignedUrl(path)
+      window.open(url, '_blank', 'noopener,noreferrer')
+    } catch (err) {
+      toast.error(err.message)
     }
   }
 
@@ -142,6 +193,20 @@ export default function AdminOrders() {
                   </div>
 
                   <div className="flex items-center gap-3">
+                    {isTransferMethod(order.payment_method) && (
+                      <span
+                        className={cn(
+                          'rounded-[3px] px-2 py-0.5 text-[11px] font-medium',
+                          order.payment_status === 'paid'
+                            ? 'bg-[var(--color-success)]/10 text-[var(--color-success)]'
+                            : order.payment_status === 'failed'
+                              ? 'bg-[var(--color-danger)]/10 text-[var(--color-danger)]'
+                              : 'bg-[var(--color-secondary)]/10 text-[var(--color-secondary)]'
+                        )}
+                      >
+                        تحويل: {PAYMENT_STATUS_LABELS[order.payment_status] ?? order.payment_status}
+                      </span>
+                    )}
                     <span className="text-xs text-[var(--color-text-muted)]">
                       {new Date(order.created_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })}
                     </span>
@@ -199,10 +264,77 @@ export default function AdminOrders() {
                       </div>
                     )}
 
+                    {isTransferMethod(order.payment_method) && (
+                      <div className="space-y-2.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                          <span className="font-medium">{paymentMethodLabel(order.payment_method)}</span>
+                          <span
+                            className={cn(
+                              'text-xs font-medium',
+                              order.payment_status === 'paid'
+                                ? 'text-[var(--color-success)]'
+                                : order.payment_status === 'failed'
+                                  ? 'text-[var(--color-danger)]'
+                                  : 'text-[var(--color-secondary)]'
+                            )}
+                          >
+                            {PAYMENT_STATUS_LABELS[order.payment_status] ?? order.payment_status}
+                          </span>
+                        </div>
+                        <p className="text-sm">
+                          <span className="text-xs text-[var(--color-text-muted)]">
+                            {order.payment_method === 'transfer_wallet' ? 'رقم محفظة المرسل: ' : 'عنوان إنستا باي للمرسل: '}
+                          </span>
+                          <span dir="ltr" className="font-medium">{order.transfer_reference || '—'}</span>
+                        </p>
+                        <p className="text-xs text-[var(--color-text-muted)]">
+                          المبلغ المتوقع: <span className="font-semibold text-[var(--color-text)]">{formatPrice(order.total, currency)}</span>
+                          {' '}— طابقه مع إشعار تطبيقك (المبلغ + المرسل + الوقت) قبل التأكيد.
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {order.transfer_receipt_path && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleViewReceipt(order.transfer_receipt_path)}
+                            >
+                              <ImageIcon className="size-4" strokeWidth={1.7} />
+                              عرض صورة الإيصال
+                            </Button>
+                          )}
+                          {order.payment_status === 'pending' && (
+                            <>
+                              <Button
+                                variant="primary"
+                                size="sm"
+                                isLoading={busyId === order.id}
+                                onClick={() => handleMarkTransferPaid(order.id)}
+                              >
+                                تأكيد استلام التحويل
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                isLoading={busyId === order.id}
+                                onClick={() => handleTransferNotReceived(order.id)}
+                              >
+                                التحويل ماوصلش
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                        {order.payment_status === 'pending' && (
+                          <p className="text-[11px] text-[var(--color-danger)]">
+                            صورة الإيصال وحدها مش إثبات دفع — متأكدش غير من تطبيقك أنت.
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3 text-sm">
                       <span className="text-[var(--color-text-muted)]">
                         {order.email && <>{order.email} — </>}
-                        الدفع: {order.payment_method === 'cod' ? 'عند الاستلام' : order.payment_method}
+                        الدفع: {paymentMethodLabel(order.payment_method)}
                       </span>
                       <span className="font-semibold">الإجمالي: {formatPrice(order.total, currency)}</span>
                     </div>

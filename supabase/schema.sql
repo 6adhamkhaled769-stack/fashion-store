@@ -1108,3 +1108,237 @@ begin
       check (email ~* '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' and length(email) <= 254);
   end if;
 end $$;
+
+-- =====================================================================
+-- 13) الدفع بالتحويل (محفظة إلكترونية / إنستا باي) — 30 نوفمبر 2026
+--     - طريقتا تحويل جديدتان في orders.payment_method.
+--     - مرجع التحويل (رقم محفظة المرسل / عنوان إنستا باي) ومسار صورة
+--       الإيصال على الطلب.
+--     - إعدادات التحويل في store_settings (رقم المحفظة، عنوان إنستا
+--       باي، مفتاح تشغيل) — خيار التحويل لا يظهر للعميل إلا بعد أن
+--       يفعّله الأدمن ويملأ بياناته.
+--     - create_order يقبل الطريقة الجديدة ويتحقق منها ومن تفعيلها
+--       من جهة القاعدة، والدفع يبقى payment_status='pending' حتى
+--       يؤكد الأدمن استلام التحويل يدويًا (لا تأكيد تلقائي أبدًا).
+--     - bucket خاص payment-receipts لصور الإيصالات: رفع للجميع،
+--       قراءة للأدمن فقط، ولا رابط عام.
+-- =====================================================================
+
+-- 1) السماح بطريقتا التحويل (اسم القيد الأصلي auto-generated، نجده ديناميكيًا)
+do $$
+declare
+  v_constraint text;
+begin
+  select con.conname into v_constraint
+  from pg_constraint con
+  join pg_class rel on rel.oid = con.conrelid
+  join pg_namespace nsp on nsp.oid = rel.relnamespace
+  join pg_attribute att on att.attrelid = con.conrelid and att.attnum = any(con.conkey)
+  where nsp.nspname = 'public'
+    and rel.relname = 'orders'
+    and con.contype = 'c'
+    and att.attname = 'payment_method'
+  limit 1;
+
+  if v_constraint is not null then
+    execute format('alter table public.orders drop constraint %I', v_constraint);
+  end if;
+end $$;
+
+alter table public.orders drop constraint if exists orders_payment_method_check;
+alter table public.orders
+  add constraint orders_payment_method_check
+  check (payment_method in ('cod', 'online', 'transfer_wallet', 'transfer_instapay'));
+
+-- 2) مرجع التحويل وصورة الإيصال على الطلب
+alter table public.orders add column if not exists transfer_reference text;
+alter table public.orders add column if not exists transfer_receipt_path text;
+
+comment on column public.orders.transfer_reference is
+  'بيانات مرسل التحويل كما أدخلها العميل: رقم المحفظة (transfer_wallet) أو عنوان إنستا باي (transfer_instapay). يطابقه الأدمن مع إشعار التحويل بالمبلغ والوقت.';
+comment on column public.orders.transfer_receipt_path is
+  'مسار صورة إيصال التحويل داخل bucket الخاص payment-receipts (ليس رابطًا عامًا).';
+
+-- 3) إعدادات التحويل في store_settings
+alter table public.store_settings add column if not exists transfer_wallet_name text;
+alter table public.store_settings add column if not exists transfer_wallet_number text;
+alter table public.store_settings add column if not exists instapay_handle text;
+alter table public.store_settings add column if not exists transfer_enabled boolean not null default false;
+
+comment on column public.store_settings.transfer_enabled is
+  'مفتاح تشغيل خيار "الدفع بالتحويل" في صفحة إتمام الطلب — يظهر الخيار للعملاء فقط عندما يكون مفعّلًا ومعه رقم/عنوان التحويل.';
+
+-- 4) create_order يقبل التحويل مع تحقق صارم من جهة القاعدة
+create or replace function public.create_order(payload jsonb)
+ returns table(id uuid, order_number text)
+ language plpgsql
+ security definer
+ set search_path to 'public'
+as $function$
+declare
+  v_order_id     uuid;
+  v_order_number text;
+  v_item         jsonb;
+  v_variant_id   uuid;
+  v_product_id   uuid;
+  v_stock        integer;
+  v_product_name text;
+  v_quantity     integer;
+  v_count        integer;
+  v_payment      text;
+  v_reference    text;
+  v_receipt      text;
+  v_settings     public.store_settings%rowtype;
+begin
+  if coalesce(trim(payload->>'customer_name'), '') = '' then
+    raise exception 'اسم العميل مطلوب';
+  end if;
+  if coalesce(trim(payload->>'phone'), '') = '' then
+    raise exception 'رقم الهاتف مطلوب';
+  end if;
+  if coalesce(trim(payload->>'address'), '') = '' then
+    raise exception 'العنوان مطلوب';
+  end if;
+  if length(payload->>'customer_name') > 100
+     or length(payload->>'address') > 500
+     or length(coalesce(payload->>'notes', '')) > 1000
+     or length(coalesce(payload->>'email', '')) > 254
+     or length(coalesce(payload->>'city', '')) > 100 then
+    raise exception 'بيانات الطلب طويلة جدًا';
+  end if;
+  if length(regexp_replace(payload->>'phone', '[^0-9]', '', 'g')) not between 8 and 15 then
+    raise exception 'رقم الهاتف غير صحيح';
+  end if;
+
+  -- طريقة الدفع: كاش افتراضيًا، والتحويل فقط لو مفعّل من الإعدادات
+  v_payment := coalesce(nullif(trim(payload->>'payment_method'), ''), 'cod');
+  if v_payment not in ('cod', 'transfer_wallet', 'transfer_instapay') then
+    raise exception 'طريقة الدفع غير مدعومة';
+  end if;
+
+  if v_payment <> 'cod' then
+    select * into v_settings from public.store_settings where id = 1;
+    if not coalesce(v_settings.transfer_enabled, false) then
+      raise exception 'الدفع بالتحويل غير متاح حاليًا';
+    end if;
+
+    v_reference := nullif(trim(coalesce(payload->>'transfer_reference', '')), '');
+    if v_reference is null or length(v_reference) > 100 then
+      raise exception 'بيانات التحويل مطلوبة';
+    end if;
+
+    if v_payment = 'transfer_wallet' then
+      if coalesce(trim(coalesce(v_settings.transfer_wallet_number, '')), '') = '' then
+        raise exception 'التحويل بالمحفظة غير متاح حاليًا';
+      end if;
+      if length(regexp_replace(v_reference, '[^0-9]', '', 'g')) not between 8 and 15 then
+        raise exception 'رقم المحفظة المُدخل غير صحيح';
+      end if;
+    elsif v_payment = 'transfer_instapay' then
+      if coalesce(trim(coalesce(v_settings.instapay_handle, '')), '') = '' then
+        raise exception 'التحويل بإنستا باي غير متاح حاليًا';
+      end if;
+      if v_reference !~ '^[^@[:space:]]+@[^@[:space:]]+$' then
+        raise exception 'عنوان إنستا باي المُدخل غير صحيح';
+      end if;
+    end if;
+
+    v_receipt := nullif(trim(coalesce(payload->>'transfer_receipt_path', '')), '');
+    if v_receipt is not null and (length(v_receipt) > 300 or v_receipt like '%..%') then
+      raise exception 'بيانات الإيصال غير صحيحة';
+    end if;
+  end if;
+
+  v_count := jsonb_array_length(coalesce(payload->'items', '[]'::jsonb));
+  if v_count = 0 then
+    raise exception 'لا يمكن إنشاء طلب بدون منتجات';
+  end if;
+  if v_count > 20 then
+    raise exception 'عدد المنتجات في الطلب كبير جدًا';
+  end if;
+
+  insert into public.orders (
+    user_id, customer_name, phone, email, address, city, notes,
+    payment_method, transfer_reference, transfer_receipt_path,
+    subtotal, shipping_fee, discount_amount, total
+  ) values (
+    auth.uid(),
+    trim(payload->>'customer_name'),
+    trim(payload->>'phone'),
+    nullif(trim(payload->>'email'), ''),
+    trim(payload->>'address'),
+    payload->>'city',
+    payload->>'notes',
+    v_payment,
+    v_reference,
+    v_receipt,
+    0, 0, 0, 0 -- تُصحَّح تلقائيًا بواسطة trigger recalc_order_totals بعد إدراج السطور
+  )
+  returning public.orders.id, public.orders.order_number into v_order_id, v_order_number;
+
+  for v_item in select * from jsonb_array_elements(payload->'items')
+  loop
+    v_product_id := nullif(v_item->>'product_id', '')::uuid;
+    v_variant_id := nullif(v_item->>'variant_id', '')::uuid;
+    v_quantity   := coalesce((v_item->>'quantity')::integer, 1);
+
+    if v_product_id is null
+       or not exists (select 1 from public.products p where p.id = v_product_id and p.is_active) then
+      raise exception 'منتج غير متاح';
+    end if;
+
+    if v_quantity < 1 or v_quantity > 10 then
+      raise exception 'الكمية غير صحيحة';
+    end if;
+
+    if v_variant_id is not null then
+      select pv.stock into v_stock
+      from public.product_variants pv
+      where pv.id = v_variant_id and pv.product_id = v_product_id
+      for update;
+
+      if v_stock is null then
+        raise exception 'المتغيّر المطلوب غير موجود';
+      end if;
+
+      if v_stock < v_quantity then
+        select name into v_product_name from public.products where id = v_product_id;
+        raise exception 'الكمية المطلوبة من "%" غير متوفرة، المتوفر حاليًا: % فقط',
+          coalesce(v_product_name, 'المنتج'), v_stock;
+      end if;
+    end if;
+
+    insert into public.order_items (
+      order_id, product_id, variant_id, product_name, size, color_name, unit_price, quantity, line_total
+    ) values (
+      v_order_id, v_product_id, v_variant_id,
+      coalesce(v_item->>'product_name', ''),
+      v_item->>'size', v_item->>'color_name',
+      0, v_quantity, 0
+    );
+  end loop;
+
+  return query select v_order_id, v_order_number;
+end;
+$function$;
+
+-- 5) bucket خاص لصور إيصالات التحويل (قراءة للأدمن فقط)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'payment-receipts',
+  'payment-receipts',
+  false,
+  5242880, -- 5MB
+  array['image/jpeg', 'image/png', 'image/webp']
+)
+on conflict (id) do nothing;
+
+drop policy if exists "payment_receipts_insert" on storage.objects;
+create policy "payment_receipts_insert" on storage.objects
+  for insert to anon, authenticated
+  with check (bucket_id = 'payment-receipts');
+
+drop policy if exists "payment_receipts_admin_read" on storage.objects;
+create policy "payment_receipts_admin_read" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'payment-receipts' and public.is_admin());
