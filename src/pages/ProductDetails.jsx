@@ -234,7 +234,7 @@ export default function ProductDetails() {
                 className="flex-1"
               >
                 <ShoppingBag className="size-4" strokeWidth={1.8} />
-                {product.inStock ? 'أضف للسلة' : 'نفدت الكمية'}
+                {product.inStock ? 'الإضافة للسلة' : 'نفدت الكمية'}
               </Button>
               <Button
                 variant="outline"
