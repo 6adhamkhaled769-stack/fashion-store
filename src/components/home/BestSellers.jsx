@@ -44,7 +44,7 @@ export default function BestSellers() {
   return (
     <section className="border-t border-[var(--color-border)] bg-[var(--color-surface)] py-14 sm:py-20">
       <Container>
-        <SectionHeader eyebrow="المفضّلة لدى عملائنا" title="الأكثر مبيعًا" viewAllTo="/products?sort=bestselling" />
+        <SectionHeader title="مختارات نقطة" viewAllTo="/products?sort=bestselling" />
 
         <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6">
           {isLoading

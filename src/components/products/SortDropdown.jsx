@@ -2,7 +2,7 @@ import { ArrowUpDown } from 'lucide-react'
 
 const SORT_OPTIONS = [
   { value: 'newest', label: 'الأحدث' },
-  { value: 'bestselling', label: 'الأكثر مبيعًا' },
+  { value: 'bestselling', label: 'مختارات المتجر' },
   { value: 'price-asc', label: 'السعر: من الأقل للأعلى' },
   { value: 'price-desc', label: 'السعر: من الأعلى للأقل' },
 ]

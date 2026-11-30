@@ -90,7 +90,7 @@ export default function Cart() {
             </Button>
 
             <p className="mt-3 text-center text-xs text-[var(--color-text-muted)]">
-              الدفع عند الاستلام متاح — طرق دفع إضافية قريبًا
+              الدفع عند الاستلام، أو بالتحويل المسبق على اتصالات كاش / إنستا باي
             </p>
           </div>
         </div>
