@@ -14,14 +14,12 @@ import { useStoreConfig } from '@/context/StoreConfigContext'
  * الصورة محفوظة عندنا في /hero بدل hotlink.
  *
  * التاجلاين بييجي من store_settings، فتبديله بيحصل من صفحة الإعدادات
- * من غير أي تعديل كود. التاجلاين الحالي فيه "…" فبنقسمه سطرين عشان
- * يطلع بنفس حجم خط Overstep من غير ما يتكسر بشكل عشوائي.
+ * من غير أي تعديل كود. عرض العمود محدود عشان يتكسر سطرين طبيعيين عند "…".
  */
 const SUBLINE = 'قطع شتوية مختارة بعناية'
 
 export default function Hero() {
   const { tagline } = useStoreConfig()
-  const parts = tagline.split('…')
 
   return (
     <section className="relative isolate flex min-h-[60vh] items-end overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-primary)] lg:min-h-[85vh] lg:items-center">
@@ -47,12 +45,7 @@ export default function Hero() {
           </span>
 
           <h1 className="font-[var(--font-heading)] text-[2.25rem] font-bold leading-[1.05] sm:text-5xl lg:text-6xl xl:text-[5.5rem]">
-            {parts.map((part, i) => (
-              <span key={i} className="block">
-                {part}
-                {i < parts.length - 1 ? '…' : ''}
-              </span>
-            ))}
+            {tagline}
           </h1>
 
           <p className="mt-6 text-base leading-relaxed text-white/80 sm:text-lg">{SUBLINE}</p>
