@@ -24,7 +24,7 @@ export default function Hero() {
   return (
     <section className="relative isolate flex min-h-[60vh] items-end overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-primary)] lg:min-h-[85vh] lg:items-center">
       <picture>
-        <source media="(max-width: 767px)" srcSet="/hero/hero-phone.jpg" />
+        <source media="(max-width: 639px)" srcSet="/hero/hero-phone.jpg" />
         <img
           src="/hero/hero-desktop.jpg"
           alt=""
