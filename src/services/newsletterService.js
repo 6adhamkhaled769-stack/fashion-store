@@ -20,7 +20,7 @@ export async function subscribeToNewsletter(email, source = 'site') {
   const clean = String(email ?? '').trim().toLowerCase()
 
   if (!EMAIL_REGEX.test(clean)) {
-    throw new Error('اكتبي بريدًا إلكترونيًا صحيحًا')
+    throw new Error('اكتبوا بريدًا إلكترونيًا صحيحًا')
   }
 
   // إدراج مباشر — لو الإيميل متسجّل بالفعل القاعدة بترفض بـ 23505

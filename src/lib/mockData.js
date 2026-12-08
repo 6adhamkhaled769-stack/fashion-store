@@ -249,7 +249,7 @@ export const offerBanner = {
   eyebrow: 'لفترة محدودة',
   title: 'خصم حتى 30٪ على مختارات الموسم',
   subtitle: 'على تشكيلة مختارة من المعاطف والفساتين — قبل نفاد المقاسات.',
-  ctaLabel: 'تسوّقي العروض',
+  ctaLabel: 'تسوّقوا العروض',
   ctaTo: '/products?tag=sale',
   image: 'https://loremflickr.com/1400/1000/fashion,sale,studio?lock=601',
 }
@@ -263,7 +263,7 @@ export const heroContent = {
   title: 'أزياء تُصمَّم لتدوم',
   subtitle:
     'قطع يومية بجودة عالية وتفاصيل مدروسة — مختارة بعناية لخزانة ملابس تدوم لمواسم لا لموسم واحد.',
-  ctaPrimary: { label: 'تسوّقي المجموعة', to: '/products' },
+  ctaPrimary: { label: 'تسوّقوا المجموعة', to: '/products' },
   ctaSecondary: { label: 'وصل حديثًا', to: '/products?sort=newest' },
 }
 

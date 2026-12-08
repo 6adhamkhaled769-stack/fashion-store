@@ -45,7 +45,7 @@ export default function OfferBanner() {
 
           <div className="absolute inset-x-0 bottom-0 p-6 text-center sm:p-10 md:text-start">
             <div className="mx-auto max-w-lg md:mx-0">
-              <p className="mb-2 text-xs font-medium uppercase tracking-[0.2em] text-[var(--color-primary-foreground)]/80">
+              <p className="mb-2 text-xs font-medium text-[var(--color-primary-foreground)]/80">
                 عرض لفترة محدودة
               </p>
               <h2 className="font-[var(--font-heading)] text-2xl font-semibold text-[var(--color-primary-foreground)] sm:text-3xl">
@@ -55,7 +55,7 @@ export default function OfferBanner() {
                 استخدمي كود <strong className="font-semibold">{coupon.code}</strong> عند الدفع
               </p>
               <Button as={Link} to="/products" variant="secondary" size="lg" className="mt-6">
-                تسوّقي الآن
+                تسوّقوا الآن
               </Button>
             </div>
           </div>

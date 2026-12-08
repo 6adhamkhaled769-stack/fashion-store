@@ -7,7 +7,7 @@ import { formatPrice } from '@/utils/formatPrice'
 import { useStoreConfig } from '@/context/StoreConfigContext'
 import { getHeroProducts } from '@/services/productsService'
 
-const AUTOPLAY_MS = 5000
+const AUTOPLAY_MS = 7000
 
 /**
  * Hero — قسم الافتتاح في الصفحة الرئيسية.
@@ -66,8 +66,7 @@ export default function Hero() {
   }
 
   const eyebrow = 'مجموعتنا المختارة'
-  const ctaPrimary = { label: 'تسوّقي المجموعة', to: '/products' }
-  const ctaSecondary = { label: 'وصل حديثًا', to: '/products?sort=newest' }
+  const ctaPrimary = { label: 'تسوّقوا المجموعة', to: '/products' }
 
   return (
     <section
@@ -92,7 +91,7 @@ export default function Hero() {
 
       <Container className="flex min-h-[30rem] items-end py-12 lg:min-h-[34rem] lg:items-center lg:py-16">
         <div className="max-w-xl text-white">
-          <p className="mb-4 text-xs font-medium uppercase tracking-[0.2em] text-white/80">
+          <p className="mb-4 text-xs font-medium text-white/80">
             {eyebrow}
           </p>
           <h1 className="font-[var(--font-heading)] text-4xl font-semibold leading-[1.15] sm:text-5xl lg:text-[3.25rem]">
@@ -103,9 +102,6 @@ export default function Hero() {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Button as={Link} to={ctaPrimary.to} size="lg" className="!bg-white !text-[var(--color-primary)] hover:!bg-white/90">
               {ctaPrimary.label}
-            </Button>
-            <Button as={Link} to={ctaSecondary.to} size="lg" variant="outline" className="!border-white !text-white hover:!bg-white/10">
-              {ctaSecondary.label}
             </Button>
           </div>
 

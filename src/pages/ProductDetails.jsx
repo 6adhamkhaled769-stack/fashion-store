@@ -40,6 +40,7 @@ export default function ProductDetails() {
   const [selectedColor, setSelectedColor] = useState(null)
   const [selectedSize, setSelectedSize] = useState(null)
   const [quantity, setQuantity] = useState(1)
+  const [isAdding, setIsAdding] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -69,9 +70,9 @@ export default function ProductDetails() {
     }
   }, [slug, retryKey])
 
-  function handleAddToCart() {
+  async function handleAddToCart() {
     if (product.sizes?.length && !selectedSize) {
-      toast.error('من فضلك اختاري المقاس أولًا')
+      toast.error('من فضلك اختاروا المقاس أولًا')
       return
     }
 
@@ -84,13 +85,23 @@ export default function ProductDetails() {
         (v.colorName ?? null) === (selectedColor?.name ?? null)
     )
 
-    addItem(product, {
-      size: selectedSize,
-      color: selectedColor,
-      quantity,
-      variantId: matchedVariant?.id ?? null,
-    })
-    toast.success('تمت الإضافة للسلة')
+    setIsAdding(true)
+    try {
+      await addItem(product, {
+        size: selectedSize,
+        color: selectedColor,
+        quantity,
+        variantId: matchedVariant?.id ?? null,
+      })
+      toast.success(
+        <span>
+          تمت الإضافة للسلة —{' '}
+          <a href="/cart" className="font-semibold underline underline-offset-2">شوفوا السلة</a>
+        </span>
+      )
+    } finally {
+      setIsAdding(false)
+    }
   }
 
   function handleToggleWishlist() {
@@ -135,7 +146,7 @@ export default function ProductDetails() {
           ربما تم حذف هذا المنتج أو أن الرابط غير صحيح.
         </p>
         <Button as={Link} to="/products" variant="outline" size="sm">
-          تصفّحي كل المنتجات
+          تصفّحوا كل المنتجات
         </Button>
       </Container>
     )
@@ -147,7 +158,24 @@ export default function ProductDetails() {
       : null
 
   return (
-    <div className="py-8 sm:py-12">
+    <div className="pb-28 pt-8 sm:pt-12 lg:pb-12">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-border)] bg-[var(--color-bg)]/95 px-4 py-3 backdrop-blur lg:hidden">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium text-[var(--color-text)]">{product.name}</p>
+            <p className="tnum text-xs text-[var(--color-text-muted)]">{formatPrice(product.price, currency)}</p>
+          </div>
+          <Button
+            size="md"
+            disabled={!product.inStock}
+            isLoading={isAdding}
+            onClick={handleAddToCart}
+            className="shrink-0"
+          >
+            {product.inStock ? 'أضيفوا للسلة' : 'نفدت الكمية'}
+          </Button>
+        </div>
+      </div>
       <Seo
         title={`${product.name} — ${storeName}`}
         description={product.description?.slice(0, 160)}
@@ -187,14 +215,14 @@ export default function ProductDetails() {
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
           <ImageGallery images={product.images} alt={product.name} />
 
-          <div className="lg:max-w-md">
+          <div className="w-full">
             <p className="text-xs text-[var(--color-text-muted)]">{product.category}</p>
             <h1 className="mt-1 font-[var(--font-heading)] text-2xl font-semibold sm:text-3xl">
               {product.name}
             </h1>
 
             <div className="mt-4 flex items-center gap-2.5">
-              <span className="text-xl font-semibold">{formatPrice(product.price, currency)}</span>
+              <span className="tnum text-xl font-semibold">{formatPrice(product.price, currency)}</span>
               {product.oldPrice && (
                 <span className="text-sm text-[var(--color-text-muted)] line-through">
                   {formatPrice(product.oldPrice, currency)}
@@ -230,6 +258,7 @@ export default function ProductDetails() {
                 variant="primary"
                 size="lg"
                 disabled={!product.inStock}
+                isLoading={isAdding}
                 onClick={handleAddToCart}
                 className="flex-1"
               >
@@ -265,14 +294,14 @@ export default function ProductDetails() {
             </ul>
             {whatsappDigits && (
               <p className="mt-3 text-xs text-[var(--color-text-muted)]">
-                مش متأكدة من المقاس؟{' '}
+                مش متأكدين من المقاس؟{' '}
                 <a
                   href={`https://wa.me/${whatsappDigits}`}
                   target="_blank"
                   rel="noreferrer"
                   className="font-medium text-[var(--color-text)] underline underline-offset-2"
                 >
-                  كلّمينا على واتساب
+                  كلّمونا على واتساب
                 </a>
               </p>
             )}

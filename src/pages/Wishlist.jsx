@@ -28,7 +28,7 @@ export default function Wishlist() {
           isLoading={false}
           emptyIcon={HeartOff}
           emptyTitle="مفضلتك فاضية"
-          emptyMessage="اضغطي على أيقونة القلب على أي منتج عشان تضيفيه هنا وترجعيله بسهولة بعدين."
+          emptyMessage="اضغطوا على أيقونة القلب على أي منتج عشان تضيفواه هنا وترجعوا له بسهولة بعدين."
         />
       </Container>
     </div>

@@ -63,7 +63,7 @@ export default function Newsletter() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="بريدك الإلكتروني"
+              placeholder="بريدكم الإلكتروني"
               className="h-12 w-full min-w-0 rounded-[3px] border border-[var(--color-primary-foreground)]/25 bg-transparent px-4 text-sm text-[var(--color-primary-foreground)] outline-none placeholder:text-[var(--color-primary-foreground)]/50 focus-visible:border-[var(--color-primary-foreground)]/60"
             />
             <Button type="submit" variant="secondary" size="lg" className="shrink-0" isLoading={isSending}>

@@ -109,7 +109,7 @@ export default function Products() {
 
   return (
     <div className="py-8 sm:py-12">
-      <Seo title={pageTitle} description={`تصفّحي ${pageTitle} في متجرنا — تشكيلة واسعة بأفضل جودة وأسعار.`} noIndex={Boolean(search)} />
+      <Seo title={pageTitle} description={`تصفّحوا ${pageTitle} في متجرنا — تشكيلة واسعة بأفضل جودة وأسعار.`} noIndex={Boolean(search)} />
       <Container>
         <div className="mb-6">
           <h1 className="font-[var(--font-heading)] text-2xl font-semibold sm:text-3xl">

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { PackageSearch } from 'lucide-react'
 import ProductCard from '@/components/home/ProductCard'
 
@@ -26,7 +27,7 @@ export default function ProductGrid({
   skeletonCount = 8,
   emptyIcon: EmptyIcon = PackageSearch,
   emptyTitle = 'لا توجد منتجات',
-  emptyMessage = 'لم نجد منتجات مطابقة لهذا الفلتر أو البحث. جرّبي تغيير الصنف أو كلمة البحث.',
+  emptyMessage = 'لم نجد منتجات مطابقة لهذا الفلتر أو البحث. جرّبوا تغيير الصنف أو كلمة البحث.',
 }) {
   if (isLoading && items.length === 0) {
     return (
@@ -44,6 +45,12 @@ export default function ProductGrid({
         <EmptyIcon className="size-10 text-[var(--color-text-muted)]" strokeWidth={1.4} />
         <p className="font-medium text-[var(--color-text)]">{emptyTitle}</p>
         <p className="max-w-xs text-sm text-[var(--color-text-muted)]">{emptyMessage}</p>
+        <Link
+          to="/products"
+          className="mt-1 text-sm font-semibold text-[var(--color-text)] underline underline-offset-4 hover:text-[var(--color-secondary)]"
+        >
+          شوفوا كل المنتجات
+        </Link>
       </div>
     )
   }

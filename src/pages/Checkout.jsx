@@ -117,19 +117,19 @@ export default function Checkout() {
     const next = {}
     if (!form.name.trim()) next.name = 'الاسم مطلوب'
     if (!PHONE_REGEX.test(form.phone.trim())) next.phone = 'رقم هاتف مصري غير صحيح (مثال: 01012345678)'
-    if (!form.governorate) next.governorate = 'اختاري المحافظة'
-    if (!form.address.trim() || form.address.trim().length < 8) next.address = 'اكتبي عنوانًا تفصيليًا (شارع، رقم عقار...)'
+    if (!form.governorate) next.governorate = 'اختاروا المحافظة'
+    if (!form.address.trim() || form.address.trim().length < 8) next.address = 'اكتبوا عنوانًا تفصيليًا (شارع، رقم عقار...)'
 
     // بيانات مرسل التحويل إجبارية مع طرق التحويل — بنطابقها مع
     // إشعار التحويل (المبلغ + المرسل + الوقت) قبل تأكيد الطلب.
     if (paymentMethod === 'transfer_wallet') {
       const digits = transferReference.replace(/[^0-9]/g, '')
       if (digits.length < 8 || digits.length > 15) {
-        next.transferReference = 'اكتبي رقم المحفظة اللي حوّلتي منها (مثال: 01112345678)'
+        next.transferReference = 'اكتبوا رقم المحفظة اللي حوّلتم منها (مثال: 01112345678)'
       }
     }
     if (paymentMethod === 'transfer_instapay' && !/^\S+@\S+$/.test(transferReference.trim())) {
-      next.transferReference = 'اكتبي عنوان إنستا باي بتاعك (مثال: name@instapay)'
+      next.transferReference = 'اكتبوا عنوان إنستا باي بتاعكم (مثال: name@instapay)'
     }
 
     setErrors(next)
@@ -159,7 +159,7 @@ export default function Checkout() {
       // نحفظ الإجمالي وقت الطلب لأن clearCart هتصفر subtotal بعدها
       setPlacedOrder({ ...order, totalAmount: total })
       await clearCart()
-      toast.success('تم استلام طلبك بنجاح')
+      toast.success('تم استلام طلبكم بنجاح')
     } catch (err) {
       toast.error(err.message || 'حدث خطأ أثناء إرسال الطلب')
     } finally {
@@ -173,27 +173,27 @@ export default function Checkout() {
       <Container className="flex flex-col items-center justify-center gap-3 py-24 text-center">
         <Seo title="تم استلام الطلب" noIndex />
         <CheckCircle2 className="size-12 text-[var(--color-success)]" strokeWidth={1.4} />
-        <h1 className="font-[var(--font-heading)] text-2xl font-semibold">تم استلام طلبك بنجاح</h1>
+        <h1 className="font-[var(--font-heading)] text-2xl font-semibold">تم استلام طلبكم بنجاح</h1>
         <p className="text-[var(--color-text-muted)]">
           رقم الطلب: <span className="font-medium text-[var(--color-text)]">{placedOrder.order_number}</span>
         </p>
         {isTransferMethod(paymentMethod) ? (
           <div className="max-w-sm space-y-2 text-sm text-[var(--color-text-muted)]">
             <p>
-              طلبك قيد الانتظار لحد ما نتأكد من تحويل{' '}
+              طلبكم قيد الانتظار لحد ما نتأكد من تحويل{' '}
               <span className="font-semibold text-[var(--color-text)]">{formatPrice(placedOrder.totalAmount, currency)}</span>.
             </p>
             <p>
-              لو لسه محوّلتيش، حوّلي على:{' '}
+              لو لسه محوّلتمش، حوّلي على:{' '}
               <span dir="ltr" className="font-semibold text-[var(--color-text)]">
                 {paymentMethod === 'transfer_wallet' ? transfer.walletNumber : transfer.instapayHandle}
               </span>
             </p>
-            <p>أول ما يوصل التحويل هنجهّز طلبك ونتواصل معاكِ.</p>
+            <p>أول ما يوصل التحويل هنجهّز طلبكم ونتواصل معاكم.</p>
           </div>
         ) : (
           <p className="max-w-sm text-sm text-[var(--color-text-muted)]">
-            هنتواصل معاكِ على رقم الهاتف لتأكيد الطلب قبل الشحن. الدفع عند الاستلام.
+            هنتواصل معاكم على رقم الهاتف لتأكيد الطلب قبل الشحن. الدفع عند الاستلام.
           </p>
         )}
         <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
@@ -217,10 +217,10 @@ export default function Checkout() {
         <ShoppingBag className="size-10 text-[var(--color-text-muted)]" strokeWidth={1.4} />
         <p className="font-medium text-[var(--color-text)]">سلتك فاضية</p>
         <p className="max-w-xs text-sm text-[var(--color-text-muted)]">
-          ضيفي منتجات للسلة الأول عشان تقدري تكملي الطلب.
+          ضيفوا منتجات للسلة الأول عشان تقدروا تكمّلوا الطلب.
         </p>
         <Button as={Link} to="/products" variant="primary" size="md" className="mt-2">
-          تصفّحي المنتجات
+          تصفّحوا المنتجات
         </Button>
       </Container>
     )
@@ -282,7 +282,7 @@ export default function Checkout() {
                 onChange={(e) => updateField('governorate', e.target.value)}
                 className={inputClass}
               >
-                <option value="">اختاري المحافظة</option>
+                <option value="">اختاروا المحافظة</option>
                 {EGYPT_GOVERNORATES.map((gov) => (
                   <option key={gov} value={gov}>{gov}</option>
                 ))}
@@ -377,13 +377,13 @@ export default function Checkout() {
 
                   <ol className="list-decimal space-y-1 pe-4 text-xs text-[var(--color-text-muted)]">
                     <li>حوّلي المبلغ من تطبيقك على {paymentMethod === 'transfer_wallet' ? 'الرقم' : 'العنوان'} اللي فوق.</li>
-                    <li>اكتبي {paymentMethod === 'transfer_wallet' ? 'رقم المحفظة اللي حوّلتي منها' : 'عنوان إنستا باي بتاعك'} في الخانة تحت.</li>
-                    <li>أكّدي الطلب — وهنراجع التحويل ونجهّز طلبك.</li>
+                    <li>اكتبوا {paymentMethod === 'transfer_wallet' ? 'رقم المحفظة اللي حوّلتم منها' : 'عنوان إنستا باي بتاعكم'} في الخانة تحت.</li>
+                    <li>أكّدوا الطلب — وهنراجع التحويل ونجهّز طلبكم.</li>
                   </ol>
 
                   <div>
                     <label htmlFor="transfer-reference" className="mb-1.5 block text-sm font-medium">
-                      {paymentMethod === 'transfer_wallet' ? 'رقم المحفظة اللي حوّلتي منها' : 'عنوان إنستا باي بتاعك'}
+                      {paymentMethod === 'transfer_wallet' ? 'رقم المحفظة اللي حوّلتم منها' : 'عنوان إنستا باي بتاعكم'}
                     </label>
                     <input
                       id="transfer-reference"
@@ -407,7 +407,7 @@ export default function Checkout() {
                       className="flex cursor-pointer items-center gap-2 rounded-[3px] border border-dashed border-[var(--color-border)] px-3 py-2.5 text-sm text-[var(--color-text-muted)]"
                     >
                       <ImagePlus className="size-4" strokeWidth={1.7} />
-                      <span dir="auto">{receiptFile ? receiptFile.name : 'اختاري صورة من موبايلك'}</span>
+                      <span dir="auto">{receiptFile ? receiptFile.name : 'اختاروا صورة من موبايلك'}</span>
                     </label>
                     <input
                       id="transfer-receipt"
@@ -419,7 +419,7 @@ export default function Checkout() {
                   </div>
 
                   <p className="text-xs text-[var(--color-text-muted)]">
-                    طلبك هيفضل "قيد الانتظار" لحد ما نتأكد إن التحويل وصل، وبعدها بنبدأ التجهيز على طول.
+                    طلبكم هيفضل "قيد الانتظار" لحد ما نتأكد إن التحويل وصل، وبعدها بنبدأ التجهيز على طول.
                   </p>
                 </div>
               )}
@@ -460,7 +460,7 @@ export default function Checkout() {
                 <span className="text-[var(--color-text-muted)]">الشحن</span>
                 <span>
                   {governorateShipping == null
-                    ? 'اختاري المحافظة'
+                    ? 'اختاروا المحافظة'
                     : formatPrice(governorateShipping, currency)}
                 </span>
               </div>

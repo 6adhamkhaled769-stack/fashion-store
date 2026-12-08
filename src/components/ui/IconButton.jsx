@@ -25,7 +25,8 @@ export default function IconButton({
       <Icon className="size-5" strokeWidth={1.6} aria-hidden="true" />
       {typeof count === 'number' && count > 0 && (
         <span
-          className="absolute -top-0.5 -end-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--color-secondary)] px-1 text-[10px] font-semibold text-[var(--color-secondary-foreground)]"
+          key={count}
+          className="absolute -top-0.5 -end-0.5 flex h-[18px] min-w-[18px] animate-[pop_0.35s_ease-out] items-center justify-center rounded-full bg-[var(--color-secondary)] px-1 text-[10px] font-semibold text-[var(--color-secondary-foreground)]"
           aria-hidden="true"
         >
           {count > 9 ? '9+' : count}
