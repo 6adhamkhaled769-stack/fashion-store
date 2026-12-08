@@ -15,7 +15,7 @@ import { formatPrice } from '@/utils/formatPrice'
  */
 export default function Cart() {
   const { items, itemCount, subtotal, totalSavings, updateQuantity, removeItem } = useCart()
-  const { currency } = useStoreConfig()
+  const { currency, shippingRates } = useStoreConfig()
 
   if (items.length === 0) {
     return (
@@ -33,7 +33,13 @@ export default function Cart() {
     )
   }
 
-  // الشحن بيختلف حسب المحافظة، فالرسوم بتتحسب في صفحة إتمام الطلب
+  // الشحن بيختلف حسب المحافظة، فالرسوم النهائية بتتحسب في صفحة إتمام
+  // الطلب — بس بنورّي أرخص سعر شحن متاح بدل سطر مبهم (PHASE 18b).
+  const shippingFees = Object.values(shippingRates ?? {}).filter(
+    (fee) => typeof fee === 'number' && fee > 0,
+  )
+  const minShipping = shippingFees.length ? Math.min(...shippingFees) : null
+
   const total = subtotal
 
   return (
@@ -76,7 +82,11 @@ export default function Cart() {
               )}
               <div className="flex items-center justify-between">
                 <span className="text-[var(--color-text-muted)]">الشحن</span>
-                <span className="text-[var(--color-text-muted)]">يُحسب عند إتمام الطلب</span>
+                <span className="text-[var(--color-text-muted)]">
+                  {minShipping != null
+                    ? `من ${formatPrice(minShipping, currency)} حسب المحافظة`
+                    : 'يُحسب حسب المحافظة'}
+                </span>
               </div>
             </div>
 
@@ -84,6 +94,10 @@ export default function Cart() {
               <span>الإجمالي (قبل الشحن)</span>
               <span>{formatPrice(total, currency)}</span>
             </div>
+
+            <p className="mt-2 text-xs text-[var(--color-text-muted)]">
+              الشحن بيتحدد بالمحافظة، وبيظهر بالظبط أول ما تختارها في صفحة إتمام الطلب.
+            </p>
 
             <Button as={Link} to="/checkout" variant="primary" size="lg" className="mt-6 w-full">
               إتمام الطلب
