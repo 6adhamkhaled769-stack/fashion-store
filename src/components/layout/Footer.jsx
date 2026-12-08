@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Mail, MapPin, Music2, Phone } from 'lucide-react'
+import { Mail, Music2, Phone } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useStoreConfig } from '@/context/StoreConfigContext'
 import Container from '@/components/ui/Container'
@@ -86,12 +86,7 @@ export default function Footer() {
                   </a>
                 </li>
               )}
-              {contact?.address && (
-                <li className="flex items-center gap-2">
-                  <MapPin className="size-4 shrink-0" strokeWidth={1.6} />
-                  {contact.address}
-                </li>
-              )}
+              {/* العنوان مش بيتعرض على الموقع — طلب أدهم "لا بتحطش عناوين" */}
             </ul>
             <div className="mt-4 flex items-center gap-3">
               {social?.instagram && (
