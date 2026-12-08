@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CheckCircle2, ImagePlus, ShoppingBag, Wallet } from 'lucide-react'
+import { CheckCircle2, ImagePlus, Loader2, MapPin, ShoppingBag, Wallet } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
@@ -12,6 +12,7 @@ import { createOrder, uploadTransferReceipt } from '@/services/ordersService'
 import { EGYPT_GOVERNORATES } from '@/lib/egyptGovernorates'
 import { isTransferMethod } from '@/lib/paymentMethods'
 import { formatPrice } from '@/utils/formatPrice'
+import { formatCoordinates, getCurrentCoordinates, mapsLink, reverseGeocode } from '@/lib/location'
 
 const inputClass =
   'h-11 w-full rounded-[3px] border border-[var(--color-border)] bg-transparent px-3 text-sm outline-none focus-visible:border-[var(--color-secondary)]'
@@ -48,6 +49,7 @@ export default function Checkout() {
   const [errors, setErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [placedOrder, setPlacedOrder] = useState(null)
+  const [isLocating, setIsLocating] = useState(false)
 
   // خيارات الدفع بالتحويل تظهر فقط عند تفعيلها وملء بياناتها من لوحة التحكم
   const walletName = transfer?.walletName || 'المحفظة الإلكترونية'
@@ -67,6 +69,48 @@ export default function Checkout() {
 
   function updateField(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }))
+  }
+
+  /**
+   * زرار "استخدم موقعي الحالي": بياخد إحداثيات الجهاز، ويحاول يعرف
+   * المحافظة منها عشان رسوم الشحن تظهر على طول، وبيضيف دبوس الموقع
+   * على العنوان عشان المندوب يلاقي المكان بسهولة.
+   */
+  async function handleUseLocation() {
+    if (isLocating) return
+    setIsLocating(true)
+    try {
+      const { lat, lng } = await getCurrentCoordinates()
+      const pin = `📍 موقع GPS: ${formatCoordinates(lat, lng)}\n${mapsLink(lat, lng)}`
+
+      let detectedGovernorate = ''
+      try {
+        const geo = await reverseGeocode(lat, lng)
+        detectedGovernorate = geo.governorate || ''
+      } catch {
+        // مش عارفين المحافظة من الإحداثيات — بنكمّل بالدبوس لوحده
+      }
+
+      setForm((prev) => ({
+        ...prev,
+        governorate: prev.governorate || detectedGovernorate,
+        address: prev.address.includes('موقع GPS')
+          ? prev.address
+          : prev.address.trim()
+            ? `${prev.address.trim()}\n${pin}`
+            : pin,
+      }))
+
+      toast.success(
+        detectedGovernorate
+          ? `تم تحديد موقعك — المحافظة: ${detectedGovernorate}. كمّل اسم الشارع والعقار.`
+          : 'تم تحديد موقعك. اختار المحافظة وكمّل اسم الشارع والعقار.',
+      )
+    } catch (err) {
+      toast.error(err.message || 'تعذّر تحديد موقعك')
+    } finally {
+      setIsLocating(false)
+    }
   }
 
   function validate() {
@@ -257,6 +301,22 @@ export default function Checkout() {
                 className={inputClass + ' h-auto resize-none py-2.5'}
               />
               {errors.address && <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.address}</p>}
+              <button
+                type="button"
+                onClick={handleUseLocation}
+                disabled={isLocating}
+                className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-secondary)] hover:underline disabled:opacity-60"
+              >
+                {isLocating ? (
+                  <Loader2 className="size-3.5 animate-spin" strokeWidth={1.8} />
+                ) : (
+                  <MapPin className="size-3.5" strokeWidth={1.8} />
+                )}
+                {isLocating ? 'بنجيب موقعك...' : 'استخدم موقعي الحالي'}
+              </button>
+              <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                بيحدد المحافظة ويضيف دبوس الموقع على العنوان.
+              </p>
             </div>
 
             <div>
