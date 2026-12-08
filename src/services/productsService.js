@@ -203,6 +203,34 @@ export async function getProducts(filters = {}) {
   return { items: (data ?? []).map(mapRowToCardProduct), total: count ?? 0 }
 }
 
+/**
+ * getCategoriesWithCounts — الأصناف النشطة مع عدد المنتجات النشطة في كل
+ * صنف، عشان الصفحة الرئيسية تخفي أي صنف فاضي بدل ما يقود لشبكة فاضية.
+ * لو العدّاد مش متاح لأي سبب، بترجع القائمة كاملة (سلوك آمن).
+ */
+export async function getCategoriesWithCounts() {
+  const { data, error } = await supabase
+    .from('categories')
+    .select('id, slug, name, image_url, products(count)')
+    .eq('is_active', true)
+    .order('sort_order')
+
+  if (error) {
+    console.warn('[productsService] تعذّر جلب الأصناف بعدّادها:', error.message)
+    return getCategories()
+  }
+
+  return (data ?? [])
+    .map((c) => ({
+      id: c.id,
+      slug: c.slug,
+      name: c.name,
+      image: c.image_url,
+      productCount: Array.isArray(c.products) ? (c.products[0]?.count ?? 0) : 0,
+    }))
+    .filter((c) => c.productCount > 0)
+}
+
 /** getCategories — الأصناف النشطة، مرتبة حسب ترتيب العرض. */
 export async function getCategories() {
   const { data, error } = await supabase
