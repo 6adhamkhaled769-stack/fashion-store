@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import Container from '@/components/ui/Container'
 import SectionHeader from '@/components/home/SectionHeader'
 import ImageWithFallback from '@/components/common/ImageWithFallback'
-import { getCategories } from '@/services/productsService'
+import { getCategoriesWithCounts } from '@/services/productsService'
 
 function SkeletonTile() {
   return <div className="aspect-[3/4] w-full animate-pulse rounded-[var(--radius-md)] bg-[var(--color-surface)]" />
@@ -22,7 +22,7 @@ export default function CategoryShowcase() {
 
   useEffect(() => {
     let cancelled = false
-    getCategories().then((cats) => {
+    getCategoriesWithCounts().then((cats) => {
       if (!cancelled) {
         setCategories(cats)
         setIsLoading(false)
