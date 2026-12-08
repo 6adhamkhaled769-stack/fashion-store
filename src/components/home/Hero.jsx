@@ -4,49 +4,76 @@ import Button from '@/components/ui/Button'
 import { useStoreConfig } from '@/context/StoreConfigContext'
 
 /**
- * Hero — صورة واحدة ثابتة (مش كاروسيل) مركّبة من صور المنتجات الحقيقية
- * على نفس خلفية الاستوديو، بنسختين: عريضة للديسكتوب وطولية للموبايل.
- * الصورة نفسها فيها تظليل ناحية النص، وفوقها تدرّج CSS إضافي عشان
- * الكلام يفضل مقروء على أي شاشة.
+ * Hero — بانر رئيسي على نفس بنية Overstep: صورة واحدة full-bleed بتاخد
+ * 85% من طول الشاشة على الديسكتوب و60% على الموبايل، والنص الكبير فوق
+ * الناحية الغامقة (يمين الشاشة في RTL)، وفوقه زرارين pill.
  *
- * النص التسويقي (العنوان/الوصف) بييجي من store_settings زي باقي الموقع،
- * فتبديل التاجلاين بيحصل من الإعدادات من غير أي تعديل كود.
+ * الصورة: Pexels #12268081 — Victor Manuel Martínez García
+ * https://www.pexels.com/photo/12268081/
+ * رخصة Pexels: استخدام تجاري مسموح، والإسناد مش إلزامي (مسجّل في CREDITS.md).
+ * الصورة محفوظة عندنا في /hero بدل hotlink.
+ *
+ * التاجلاين بييجي من store_settings، فتبديله بيحصل من صفحة الإعدادات
+ * من غير أي تعديل كود. التاجلاين الحالي فيه "…" فبنقسمه سطرين عشان
+ * يطلع بنفس حجم خط Overstep من غير ما يتكسر بشكل عشوائي.
  */
+const SUBLINE = 'قطع شتوية مختارة بعناية'
+
 export default function Hero() {
-  const { tagline, description } = useStoreConfig()
+  const { tagline } = useStoreConfig()
+  const parts = tagline.split('…')
 
   return (
-    <section className="relative isolate overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-primary)]">
+    <section className="relative isolate flex min-h-[60vh] items-end overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-primary)] lg:min-h-[85vh] lg:items-center">
       <picture>
         <source media="(max-width: 767px)" srcSet="/hero/hero-phone.jpg" />
         <img
           src="/hero/hero-desktop.jpg"
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 -z-20 size-full object-cover object-[40%_center]"
+          className="absolute inset-0 -z-20 size-full object-cover object-center"
         />
       </picture>
 
       <div
-        className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/50 to-black/20 lg:bg-gradient-to-l lg:from-black/80 lg:via-black/40 lg:to-transparent"
+        className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/55 to-black/25 lg:bg-gradient-to-l lg:from-black/90 lg:via-black/50 lg:to-transparent"
         aria-hidden="true"
       />
 
-      <Container className="flex min-h-[30rem] items-end py-12 lg:min-h-[34rem] lg:items-center lg:py-16">
-        <div className="max-w-xl text-white">
-          <p className="mb-4 text-xs font-medium text-white/80">مجموعتنا المختارة</p>
-          <h1 className="font-[var(--font-heading)] text-4xl font-semibold leading-[1.15] sm:text-5xl lg:text-[3.25rem]">
-            {tagline}
+      <Container className="relative flex py-14 lg:py-0">
+        <div className="flex max-w-xl flex-col items-start text-white lg:max-w-2xl">
+          <span className="mb-6 inline-flex items-center rounded-full border border-white/40 px-4 py-1 text-xs tracking-widest text-white/90">
+            جديد
+          </span>
+
+          <h1 className="font-[var(--font-heading)] text-[2.75rem] font-bold leading-[1.05] sm:text-6xl lg:text-7xl xl:text-[6rem]">
+            {parts.map((part, i) => (
+              <span key={i} className="block">
+                {part}
+                {i < parts.length - 1 ? '…' : ''}
+              </span>
+            ))}
           </h1>
-          <p className="mt-5 max-w-md text-base leading-relaxed text-white/85">{description}</p>
-          <div className="mt-8">
+
+          <p className="mt-6 text-base leading-relaxed text-white/80 sm:text-lg">{SUBLINE}</p>
+
+          <div className="mt-9 flex flex-wrap items-center gap-3">
             <Button
               as={Link}
               to="/products"
               size="lg"
-              className="!bg-white !text-[var(--color-primary)] hover:!bg-white/90"
+              className="!rounded-full !bg-white !text-[var(--color-primary)] hover:!bg-white/90"
             >
               تسوّقوا المجموعة
+            </Button>
+            <Button
+              as={Link}
+              to="/products?sort=newest"
+              size="lg"
+              variant="ghost"
+              className="!rounded-full !border !border-white/70 !text-white hover:!bg-white/10 hover:!text-white"
+            >
+              وصل حديثًا
             </Button>
           </div>
         </div>
