@@ -271,13 +271,16 @@ export async function getHeroProducts(limit = 4) {
   `
 
   async function fetchBy(column) {
-    const { data, error } = await supabase
+    let query = supabase
       .from('products')
       .select(HERO_SELECT)
       .eq('is_active', true)
-      .eq(column, true)
       .order('created_at', { ascending: false })
       .limit(limit)
+
+    if (column) query = query.eq(column, true)
+
+    const { data, error } = await query
 
     if (error) {
       console.warn('[productsService] تعذّر جلب منتجات الـ Hero:', error.message)
@@ -288,6 +291,9 @@ export async function getHeroProducts(limit = 4) {
 
   let rows = await fetchBy('is_featured')
   if (rows.length === 0) rows = await fetchBy('is_new')
+  // مفيش منتجات معلَّمة "مميز" ولا "جديد" — نعرض أحدث المنتجات المتاحة
+  // بدل ما يظهر الـ Hero فاضيًا للمستخدم لأول مرة (PHASE 18b).
+  if (rows.length === 0) rows = await fetchBy(null)
 
   return rows.map((row) => {
     const images = sortedImages(row.product_images)
@@ -338,7 +344,22 @@ export async function getNewArrivals(limit = 6) {
     console.warn('[productsService] تعذّر جلب المنتجات الجديدة:', error.message)
     return []
   }
-  return (data ?? []).map(mapRowToCardProduct)
+  if (data?.length) return data.map(mapRowToCardProduct)
+
+  // مفيش منتجات معلَّمة is_new — "وصل حديثًا" معناها فعليًا أحدث المنتجات
+  // المتاحة، فنعرضها بدل ما يختفي القسم من الصفحة الرئيسية (PHASE 18b).
+  const fallback = await supabase
+    .from('products')
+    .select(CARD_SELECT)
+    .eq('is_active', true)
+    .order('created_at', { ascending: false })
+    .limit(limit)
+
+  if (fallback.error) {
+    console.warn('[productsService] تعذّر جلب أحدث المنتجات:', fallback.error.message)
+    return []
+  }
+  return (fallback.data ?? []).map(mapRowToCardProduct)
 }
 
 /**
