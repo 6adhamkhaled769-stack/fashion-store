@@ -11,7 +11,7 @@ export default function SectionHeader({ eyebrow, title, viewAllTo, viewAllLabel 
     <div className="mb-8 flex items-end justify-between gap-4 sm:mb-10">
       <div>
         {eyebrow && (
-          <p className="mb-2 text-xs font-medium uppercase tracking-[0.15em] text-[var(--color-secondary)]">
+          <p className="mb-2 text-xs font-semibold text-[var(--color-secondary)]">
             {eyebrow}
           </p>
         )}

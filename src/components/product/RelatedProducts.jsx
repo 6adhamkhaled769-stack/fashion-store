@@ -18,7 +18,7 @@ function SkeletonCard() {
 }
 
 /**
- * RelatedProducts — منتجات "قد يعجبك أيضًا" من نفس الصنف، أسفل صفحة
+ * RelatedProducts — منتجات "قد يعجبكم أيضًا" من نفس الصنف، أسفل صفحة
  * تفاصيل المنتج. يختفي القسم بالكامل لو مفيش منتجات ذات صلة (بدل
  * إظهار Empty state مزعج في نهاية صفحة منتج).
  */
@@ -55,7 +55,7 @@ export default function RelatedProducts({ categorySlug, excludeSlug }) {
   return (
     <section className="border-t border-[var(--color-border)] bg-[var(--color-surface)] py-14 sm:py-20">
       <Container>
-        <SectionHeader eyebrow="أكملي الإطلالة" title="قد يعجبك أيضًا" />
+        <SectionHeader eyebrow="أكملوا الإطلالة" title="قد يعجبكم أيضًا" />
 
         {/* لو المنتجات أقل من 4، نضيّق الشبكة ونوسّطها بدل فراغ على جنب */}
         <div className={cn('grid gap-x-4 gap-y-8', gridClass)}>

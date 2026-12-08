@@ -21,7 +21,7 @@
   --color-primary-foreground: #f7f5f0;
 
   /* Cognac — اللون المميز: عروض، badges، hover، عناصر تفاعلية بارزة */
-  --color-secondary: #b5652b;
+  --color-secondary: #9f5320;
   --color-secondary-foreground: #ffffff;
 
   /* الخلفيات */
@@ -79,12 +79,15 @@ body {
   background-color: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-body);
+  line-height: 1.7;
   -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
   font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0;
 }
 
 ::-webkit-scrollbar {
@@ -112,6 +115,14 @@ h1, h2, h3, h4, h5, h6 {
     scroll-behavior: auto !important;
   }
 }
+
+@keyframes pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+.tnum { font-variant-numeric: tabular-nums; }
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(6px); }

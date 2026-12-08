@@ -38,7 +38,7 @@ export default function CategoryShowcase() {
   return (
     <section className="py-14 sm:py-20">
       <Container>
-        <SectionHeader eyebrow="تسوّقي حسب" title="الأصناف" />
+        <SectionHeader eyebrow="تسوّقوا حسب" title="الأصناف" />
 
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {isLoading

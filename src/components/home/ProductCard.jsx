@@ -1,8 +1,9 @@
-import { Link } from 'react-router-dom'
-import { Heart } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Heart, ShoppingBag } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useStoreConfig } from '@/context/StoreConfigContext'
 import { useWishlist } from '@/context/WishlistContext'
+import { useCart } from '@/context/CartContext'
 import ImageWithFallback from '@/components/common/ImageWithFallback'
 import Badge from '@/components/ui/Badge'
 import { formatPrice } from '@/utils/formatPrice'
@@ -17,8 +18,32 @@ import { cn } from '@/utils/cn'
 export default function ProductCard({ product }) {
   const { currency } = useStoreConfig()
   const { isInWishlist, toggleItem } = useWishlist()
+  const { addItem } = useCart()
+  const navigate = useNavigate()
   const { id, slug, name, category, price, oldPrice, image, isNew, inStock } = product
   const inWishlist = isInWishlist(id)
+  const needsSize = Boolean(product.sizes?.length)
+
+  function handleQuickAdd(e) {
+    e.preventDefault()
+    e.stopPropagation()
+    if (needsSize || !inStock) {
+      navigate(`/products/${slug}`)
+      return
+    }
+    addItem(product, {
+      size: null,
+      color: product.colors?.[0] ?? null,
+      quantity: 1,
+      variantId: product.variants?.[0]?.id ?? null,
+    })
+    toast.success(
+      <span>
+        تمت الإضافة للسلة —{' '}
+        <a href="/cart" className="font-semibold underline underline-offset-2">شوفوا السلة</a>
+      </span>
+    )
+  }
 
   const discountPercent =
     oldPrice && oldPrice > price ? Math.round(((oldPrice - price) / oldPrice) * 100) : null
@@ -52,13 +77,22 @@ export default function ProductCard({ product }) {
             aria-pressed={inWishlist}
             title={inWishlist ? 'إزالة من المفضلة' : 'أضف للمفضلة'}
             className={cn(
-              'inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-bg)]/90 backdrop-blur transition-colors',
+              'inline-flex size-10 shrink-0 items-center justify-center rounded-[3px] bg-[var(--color-bg)]/90 backdrop-blur transition-colors',
               inWishlist ? 'text-[var(--color-danger)]' : 'text-[var(--color-text)] hover:text-[var(--color-secondary)]'
             )}
           >
             <Heart className="size-4" strokeWidth={1.6} fill={inWishlist ? 'currentColor' : 'none'} aria-hidden="true" />
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={handleQuickAdd}
+          className="absolute inset-x-3 bottom-3 flex items-center justify-center gap-1.5 rounded-[3px] bg-[var(--color-bg)]/95 px-3 py-2.5 text-xs font-semibold text-[var(--color-text)] backdrop-blur transition-all duration-200 md:translate-y-1 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100"
+        >
+          <ShoppingBag className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
+          {!inStock ? 'نفدت الكمية' : needsSize ? 'اختاروا المقاس' : 'أضيفوا للسلة'}
+        </button>
 
         {!inStock && (
           <div className="absolute inset-0 flex items-center justify-center bg-[var(--color-bg)]/70">
@@ -73,11 +107,11 @@ export default function ProductCard({ product }) {
         {category && (
           <p className="text-xs text-[var(--color-text-muted)]">{category}</p>
         )}
-        <h3 className="truncate text-sm font-medium text-[var(--color-text)]">{name}</h3>
+        <h3 className="line-clamp-2 min-h-[2.75em] text-sm font-medium leading-snug text-[var(--color-text)]">{name}</h3>
         <div className="flex items-center gap-2">
           <span
             className={cn(
-              'text-sm font-semibold',
+              'tnum text-sm font-semibold',
               oldPrice ? 'text-[var(--color-secondary)]' : 'text-[var(--color-text)]'
             )}
           >

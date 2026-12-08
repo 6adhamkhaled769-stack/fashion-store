@@ -39,7 +39,7 @@ export default function Login() {
       <div className="w-full max-w-sm">
         <h1 className="font-[var(--font-heading)] text-2xl font-semibold">تسجيل الدخول</h1>
         <p className="mt-1.5 text-sm text-[var(--color-text-muted)]">
-          سجّلي دخولك لمتابعة طلباتك ومفضلتك.
+          سجّلوا دخولك لمتابعة طلباتك ومفضلتك.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-7 space-y-4">

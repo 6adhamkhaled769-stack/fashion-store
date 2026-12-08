@@ -42,7 +42,7 @@ export default function Register() {
       })
 
       if (needsEmailConfirmation) {
-        toast.success('تم إنشاء الحساب! تحقّقي من بريدك الإلكتروني لتفعيله ثم سجّلي الدخول.')
+        toast.success('تم إنشاء الحساب! تحقّقوا من بريدكم الإلكتروني لتفعيله ثم سجّلوا الدخول.')
         navigate('/login', { replace: true })
       } else {
         toast.success('تم إنشاء الحساب بنجاح')
@@ -92,7 +92,7 @@ export default function Register() {
         </form>
 
         <p className="mt-5 text-center text-sm text-[var(--color-text-muted)]">
-          عندك حساب بالفعل؟{' '}
+          عندكم حساب بالفعل؟{' '}
           <Link to="/login" className="font-medium text-[var(--color-text)] hover:text-[var(--color-secondary)]">
             تسجيل الدخول
           </Link>

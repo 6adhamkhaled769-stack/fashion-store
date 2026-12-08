@@ -30,7 +30,7 @@ export default function SizeSelector({ sizes, selected, onSelect }) {
         ))}
       </div>
       {!selected && (
-        <p className="mt-2 text-xs text-[var(--color-text-muted)]">اختاري مقاسك الأول عشان تضيفي للسلة</p>
+        <p className="mt-2 text-xs text-[var(--color-text-muted)]">اختاروا مقاسكم الأول عشان تضيفوا للسلة</p>
       )}
     </div>
   )

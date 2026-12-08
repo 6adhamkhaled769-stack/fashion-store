@@ -95,7 +95,7 @@ export default function Orders() {
               كل طلباتك هتظهر هنا بمجرد إتمام أول عملية شراء.
             </p>
             <Button as={Link} to="/products" variant="primary" size="sm" className="mt-2">
-              تصفّحي المنتجات
+              تصفّحوا المنتجات
             </Button>
           </div>
         )}

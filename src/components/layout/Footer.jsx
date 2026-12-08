@@ -111,7 +111,7 @@ export default function Footer() {
           <div>
             <h3 className="mb-4 text-sm font-semibold">النشرة البريدية</h3>
             <p className="mb-3 text-sm text-[var(--color-text-muted)]">
-              اشتركي لتصلك أحدث المجموعات والعروض أولًا بأول.
+              اشتركوا لتصلك أحدث المجموعات والعروض أولًا بأول.
             </p>
             {subscribed ? (
               <p className="text-sm text-[var(--color-success)]">تم الاشتراك بنجاح، شكرًا لك.</p>
@@ -122,7 +122,7 @@ export default function Footer() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="بريدك الإلكتروني"
+                  placeholder="بريدكم الإلكتروني"
                   className="h-11 w-full min-w-0 rounded-[3px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm outline-none placeholder:text-[var(--color-text-muted)] focus-visible:border-[var(--color-secondary)]"
                 />
                 <Button type="submit" size="sm" variant="primary" className="shrink-0" isLoading={isSending}>

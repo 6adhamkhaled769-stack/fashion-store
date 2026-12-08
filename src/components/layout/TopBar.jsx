@@ -11,6 +11,8 @@ import { FacebookIcon, InstagramIcon } from '@/components/ui/SocialIcons'
 export default function TopBar() {
   const { announcement, contact, social } = useStoreConfig()
 
+  if (!announcement) return null
+
   return (
     <div className="bg-[var(--color-primary)] text-[var(--color-primary-foreground)]">
       <Container className="flex h-9 items-center justify-between gap-4 text-xs">

@@ -40,7 +40,7 @@ function mapAuthError(error) {
   if (msg.includes('Invalid login credentials')) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة'
   if (msg.includes('User already registered')) return 'البريد الإلكتروني مستخدم من قبل'
   if (msg.includes('Password should be at least')) return 'كلمة المرور قصيرة جدًا (6 أحرف على الأقل)'
-  if (msg.includes('Email not confirmed')) return 'يجب تفعيل الحساب عبر رابط التأكيد المُرسَل لبريدك الإلكتروني أولًا'
+  if (msg.includes('Email not confirmed')) return 'يجب تفعيل الحساب عبر رابط التأكيد المُرسَل لبريدكم الإلكتروني أولًا'
   if (msg.includes('Unable to validate email')) return 'صيغة البريد الإلكتروني غير صحيحة'
   if (msg.includes('rate limit')) return 'محاولات كثيرة جدًا، حاولي مرة أخرى بعد قليل'
   return msg || 'حدث خطأ غير متوقع، حاولي مرة أخرى'

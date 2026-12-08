@@ -86,7 +86,7 @@ export default function ResetPassword() {
         <KeyRound className="size-8 text-[var(--color-secondary)]" strokeWidth={1.4} />
         <h1 className="mt-3 font-[var(--font-heading)] text-2xl font-semibold">تعيين كلمة مرور جديدة</h1>
         <p className="mt-1.5 text-sm text-[var(--color-text-muted)]">
-          اختاري كلمة مرور جديدة لحسابك.
+          اختاروا كلمة مرور جديدة لحسابكم.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-7 space-y-4">

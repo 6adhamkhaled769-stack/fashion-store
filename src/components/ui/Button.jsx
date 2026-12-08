@@ -3,15 +3,15 @@ import { cn } from '@/utils/cn'
 
 const VARIANTS = {
   primary:
-    'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] hover:opacity-90 border border-[var(--color-primary)]',
+    'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] border border-[var(--color-primary)] hover:bg-[#0e1813] hover:border-[#0e1813] active:bg-[#0a120e]',
   secondary:
-    'bg-[var(--color-secondary)] text-[var(--color-secondary-foreground)] hover:opacity-90 border border-[var(--color-secondary)]',
+    'bg-[var(--color-secondary)] text-[var(--color-secondary-foreground)] border border-[var(--color-secondary)] hover:bg-[#8a4519] hover:border-[#8a4519] active:bg-[#7a3d16]',
   outline:
-    'bg-transparent text-[var(--color-text)] border border-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-primary-foreground)]',
+    'bg-transparent text-[var(--color-text)] border border-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-primary-foreground)] active:bg-[#0a120e]',
   ghost:
-    'bg-transparent text-[var(--color-text)] border border-transparent hover:bg-[var(--color-surface)]',
+    'bg-transparent text-[var(--color-text)] border border-transparent hover:bg-[var(--color-surface)] active:bg-[var(--color-border)]',
   danger:
-    'bg-[var(--color-danger)] text-white hover:opacity-90 border border-[var(--color-danger)]',
+    'bg-[var(--color-danger)] text-white border border-[var(--color-danger)] hover:bg-[#9a2f2f] hover:border-[#9a2f2f] active:bg-[#8a2a2a]',
 }
 
 const SIZES = {
@@ -39,8 +39,8 @@ export default function Button({
       disabled={Tag === 'button' ? disabled || isLoading : undefined}
       aria-disabled={disabled || isLoading || undefined}
       className={cn(
-        'inline-flex items-center justify-center whitespace-nowrap rounded-[3px] font-medium tracking-wide transition-colors duration-200',
-        'disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center whitespace-nowrap rounded-[3px] font-medium transition-[background-color,border-color,color,transform,opacity] duration-200 ease-out',
+        'active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:saturate-0 disabled:active:translate-y-0',
         VARIANTS[variant],
         SIZES[size],
         className

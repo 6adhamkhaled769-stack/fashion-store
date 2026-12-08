@@ -110,7 +110,7 @@ export async function uploadTransferReceipt(file) {
     cacheControl: '3600',
     upsert: false,
   })
-  if (error) throw new Error('تعذّر رفع صورة الإيصال — أكملي الطلب بدونها أو حاولي مرة أخرى')
+  if (error) throw new Error('تعذّر رفع صورة الإيصال — أكملوا الطلب بدونها أو حاولي مرة أخرى')
 
   return path
 }

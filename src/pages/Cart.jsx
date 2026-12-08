@@ -1,12 +1,15 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ShoppingBag } from 'lucide-react'
 import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
 import CartLineItem from '@/components/cart/CartLineItem'
+import ProductCard from '@/components/home/ProductCard'
 import Seo from '@/components/common/Seo'
 import { useCart } from '@/context/CartContext'
 import { useStoreConfig } from '@/context/StoreConfigContext'
 import { formatPrice } from '@/utils/formatPrice'
+import { getNewArrivals } from '@/services/productsService'
 
 /**
  * Cart — صفحة سلة التسوق الكاملة (PHASE 6، الجزء 2/2).
@@ -16,6 +19,19 @@ import { formatPrice } from '@/utils/formatPrice'
 export default function Cart() {
   const { items, itemCount, subtotal, totalSavings, updateQuantity, removeItem } = useCart()
   const { currency, shippingRates } = useStoreConfig()
+  const [suggestions, setSuggestions] = useState([])
+
+  useEffect(() => {
+    let cancelled = false
+    getNewArrivals(4)
+      .then((rows) => {
+        if (!cancelled) setSuggestions(rows)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   if (items.length === 0) {
     return (
@@ -24,11 +40,22 @@ export default function Cart() {
         <ShoppingBag className="size-10 text-[var(--color-text-muted)]" strokeWidth={1.4} />
         <p className="font-medium text-[var(--color-text)]">سلتك فاضية</p>
         <p className="max-w-xs text-sm text-[var(--color-text-muted)]">
-          لسه ماضفتيش أي منتج للسلة. تصفّحي مجموعتنا واختاري اللي يعجبك.
+          لسه ماضفتوش أي منتج للسلة. تصفّحوا مجموعتنا واختاروا اللي يعجبكم.
         </p>
         <Button as={Link} to="/products" variant="primary" size="md" className="mt-2">
-          تصفّحي المنتجات
+          تصفّحوا المنتجات
         </Button>
+
+        {suggestions.length > 0 && (
+          <div className="mt-14 w-full text-start">
+            <p className="mb-4 text-sm font-medium text-[var(--color-text-muted)]">ممكن يعجبكم</p>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6">
+              {suggestions.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          </div>
+        )}
       </Container>
     )
   }
