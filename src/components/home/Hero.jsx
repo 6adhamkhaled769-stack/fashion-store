@@ -36,17 +36,17 @@ export default function Hero() {
       </picture>
 
       <div
-        className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/55 to-black/25 lg:bg-gradient-to-l lg:from-black/90 lg:via-black/50 lg:to-transparent"
+        className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/65 to-black/35 lg:bg-gradient-to-l lg:from-black/90 lg:via-black/50 lg:to-transparent"
         aria-hidden="true"
       />
 
       <Container className="relative flex py-14 lg:py-0">
-        <div className="flex max-w-xl flex-col items-start text-white lg:max-w-2xl">
+        <div className="flex max-w-xl flex-col items-start text-white lg:max-w-3xl">
           <span className="mb-6 inline-flex items-center rounded-full border border-white/40 px-4 py-1 text-xs tracking-widest text-white/90">
             جديد
           </span>
 
-          <h1 className="font-[var(--font-heading)] text-[2.75rem] font-bold leading-[1.05] sm:text-6xl lg:text-7xl xl:text-[6rem]">
+          <h1 className="font-[var(--font-heading)] text-[2.25rem] font-bold leading-[1.05] sm:text-5xl lg:text-6xl xl:text-[5.5rem]">
             {parts.map((part, i) => (
               <span key={i} className="block">
                 {part}
