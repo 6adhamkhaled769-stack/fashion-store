@@ -209,24 +209,37 @@ export async function getProducts(filters = {}) {
  * لو العدّاد مش متاح لأي سبب، بترجع القائمة كاملة (سلوك آمن).
  */
 export async function getCategoriesWithCounts() {
-  const { data, error } = await supabase
-    .from('categories')
-    .select('id, slug, name, image_url, products(count)')
-    .eq('is_active', true)
-    .order('sort_order')
+  const [catsRes, prodsRes] = await Promise.all([
+    supabase
+      .from('categories')
+      .select('id, slug, name, image_url')
+      .eq('is_active', true)
+      .order('sort_order'),
+    supabase.from('products').select('category_id').eq('is_active', true),
+  ])
 
-  if (error) {
-    console.warn('[productsService] تعذّر جلب الأصناف بعدّادها:', error.message)
+  if (catsRes.error || prodsRes.error) {
+    console.warn(
+      '[productsService] تعذّر جلب الأصناف بعدّادها:',
+      catsRes.error?.message || prodsRes.error?.message
+    )
     return getCategories()
   }
 
-  return (data ?? [])
+  // العدّاد بيحسب المنتجات النشطة بس — صنف كل منتجاته مخفية يبقى فاضي
+  const counts = new Map()
+  ;(prodsRes.data ?? []).forEach((p) => {
+    if (!p.category_id) return
+    counts.set(p.category_id, (counts.get(p.category_id) ?? 0) + 1)
+  })
+
+  return (catsRes.data ?? [])
     .map((c) => ({
       id: c.id,
       slug: c.slug,
       name: c.name,
       image: c.image_url,
-      productCount: Array.isArray(c.products) ? (c.products[0]?.count ?? 0) : 0,
+      productCount: counts.get(c.id) ?? 0,
     }))
     .filter((c) => c.productCount > 0)
 }
