@@ -5,14 +5,21 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#16241D" />
+    <meta name="theme-color" content="#f8f5ef" />
+    <!-- خطوط مستضافة عندنا: بريلود للخطين الأساسيين عشان النص يظهر بسرعة -->
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/b105ed1cdf.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/6fbb1d0fef.woff2" crossorigin />
+    <!-- صورة الهيرو هي الـLCP: بريلود للنسخة المناسبة لكل مقاس شاشة -->
+    <link rel="preload" as="image" type="image/avif" href="/hero/hero-desktop-1600.avif"
+      imagesrcset="/hero/hero-desktop-1200.avif 1200w, /hero/hero-desktop-1600.avif 1600w"
+      imagesizes="(min-width: 1024px) 50vw, 100vw" media="(min-width: 640px)" />
+    <link rel="preload" as="image" type="image/avif" href="/hero/hero-phone-780.avif"
+      imagesrcset="/hero/hero-phone-480.avif 480w, /hero/hero-phone-780.avif 780w"
+      imagesizes="100vw" media="(max-width: 639px)" />
+    <link rel="preconnect" href="https://hrdapdvflsxtvlbqelui.supabase.co" crossorigin />
+    <link rel="dns-prefetch" href="https://hrdapdvflsxtvlbqelui.supabase.co" />
     <meta name="description" content="نقطة · أزياء. أقوى كولكشن شتوي… وهيميزك" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+
     <!-- العنوان والـ OG هنا ثابتة لأن بوتات معاينة الروابط (واتساب/فيسبوك)
          لا تنفّذ جافاسكريبت؛ Seo.jsx يحدّث نفس الوسوم بعد التحميل للزائر. -->
     <title>Nuqta Wear — نقطة | أزياء</title>
