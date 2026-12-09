@@ -1683,3 +1683,179 @@ $function$;
 
 revoke all on function public.track_order(text, text) from public;
 grant execute on function public.track_order(text, text) to anon, authenticated;
+
+-- =====================================================================
+-- 15) إرجاع المخزون عند إلغاء الطلب — 9 ديسمبر 2026
+--     (مطبَّق على قاعدة البيانات الحية)
+-- =====================================================================
+
+-- =====================================================================
+-- 15) إرجاع المخزون عند إلغاء الطلب — 9 ديسمبر 2026
+-- =====================================================================
+-- المشكلة: إنشاء الطلب بينقّص مخزون المقاس (trigger على order_items)،
+-- لكن إلغاء الطلب — سواء من العميل أو من لوحة التحكم (رفض الطلب أو
+-- "التحويل ماوصلش") — مكانش بيرجّع الكمية، فالمخزون بيفضل ناقص للأبد.
+--
+-- الحل: الإرجاع بقى في قاعدة البيانات نفسها، على تغيّر حالة الطلب،
+-- فأي مسار إلغاء (حالي أو مستقبلي) بيمشي عليه. والحماية من الإرجاع
+-- المكرر في شرط الـ trigger نفسه (WHEN)، مش في كود الواجهة:
+--   * إرجاع لما الحالة تتحول لـ cancelled وهي مش cancelled أصلًا.
+--   * خصم تاني لو الطلب رجع من cancelled لحالة تانية (عشان الحساب
+--     يفضل مظبوط لو الأدمن غيّر رأيه).
+--   * حذف الطلب بيرجّع الكمية بس لو كانت لسه محجوزة (pending /
+--     confirmed / preparing)، ومش بيرجّعها لو الطلب ملغي (اترجعت
+--     خلاص) ولا لو اتشحن/اتسلّم (البضاعة خرجت فعلًا).
+-- =====================================================================
+
+-- 1) إرجاع كميات الطلب للمخزون
+create or replace function public.restore_order_stock(p_order_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path to 'public'
+as $function$
+begin
+  update public.product_variants pv
+  set stock = pv.stock + t.q
+  from (
+    select i.variant_id, sum(i.quantity) as q
+    from public.order_items i
+    where i.order_id = p_order_id
+      and i.variant_id is not null
+    group by i.variant_id
+  ) t
+  where pv.id = t.variant_id;
+end;
+$function$;
+
+-- 2) خصم كميات الطلب تاني (لما طلب ملغي يرجع لحالة نشطة)
+create or replace function public.deduct_order_stock(p_order_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path to 'public'
+as $function$
+begin
+  update public.product_variants pv
+  set stock = greatest(pv.stock - t.q, 0)
+  from (
+    select i.variant_id, sum(i.quantity) as q
+    from public.order_items i
+    where i.order_id = p_order_id
+      and i.variant_id is not null
+    group by i.variant_id
+  ) t
+  where pv.id = t.variant_id;
+end;
+$function$;
+
+-- 3) دالة الـ trigger (دوال الـ trigger مبتاخدش باراميترز — بتقرا NEW/OLD)
+create or replace function public.trg_sync_order_stock()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'public'
+as $function$
+begin
+  if tg_op = 'DELETE' then
+    perform public.restore_order_stock(old.id);
+  elsif new.status = 'cancelled' and old.status is distinct from 'cancelled' then
+    perform public.restore_order_stock(new.id);
+  elsif old.status = 'cancelled' and new.status is distinct from 'cancelled' then
+    perform public.deduct_order_stock(new.id);
+  end if;
+  return null;
+end;
+$function$;
+
+-- 4) الـ triggers — الشرط نفسه هو ضمانة "مرة واحدة بس"
+drop trigger if exists trg_restore_stock_on_cancel on public.orders;
+create trigger trg_restore_stock_on_cancel
+  after update on public.orders
+  for each row
+  when (new.status = 'cancelled' and old.status is distinct from 'cancelled')
+  execute function public.trg_sync_order_stock();
+
+drop trigger if exists trg_deduct_stock_on_reactivate on public.orders;
+create trigger trg_deduct_stock_on_reactivate
+  after update on public.orders
+  for each row
+  when (old.status = 'cancelled' and new.status is distinct from 'cancelled')
+  execute function public.trg_sync_order_stock();
+
+drop trigger if exists trg_restore_stock_on_delete on public.orders;
+create trigger trg_restore_stock_on_delete
+  before delete on public.orders
+  for each row
+  when (old.status in ('pending', 'confirmed', 'preparing'))
+  execute function public.trg_sync_order_stock();
+
+comment on function public.restore_order_stock(uuid) is
+  'بترجّع كميات الطلب للمخزون. بتتنادى من trigger على orders بس — متتناداش مرتين لنفس الطلب.';
+comment on function public.deduct_order_stock(uuid) is
+  'بتخصم كميات الطلب من المخزون تاني لما طلب ملغي يرجع لحالة نشطة.';
+
+-- =====================================================================
+-- 16) حذف الطلب نهائيًا من لوحة التحكم — 9 ديسمبر 2026
+--     (مطبَّق على قاعدة البيانات الحية)
+-- =====================================================================
+
+-- =====================================================================
+-- 16) حذف الطلب نهائيًا من لوحة التحكم — 9 ديسمبر 2026
+-- =====================================================================
+-- الحذف بيتم من كارت الطلب في لوحة التحكم (بعد تأكيد واضح). عشان مفيش
+-- حاجة تفضل "نص حذف":
+--   * سطور الطلب وسجل الحالات بيتمسحوا تلقائيًا (on delete cascade).
+--   * المخزون بيرجع — trigger trg_restore_stock_on_delete (قسم 15)، وبس
+--     للطلبات اللي الكمية لسه محجوزة (pending/confirmed/preparing).
+--     الطلب الملغي اترجّع مخزونه وقت الإلغاء، فالحذف مش بيرجّعه تاني.
+--   * استخدام الكوبون بيتفك: coupon_usage بيتمسح بالـ cascade، وهنا
+--     بننقّص coupons.times_used بعدد مرات الاستخدام الفعلية للطلب.
+-- =====================================================================
+
+-- 1) الأدمن بس هو اللي يقدر يحذف طلب
+drop policy if exists orders_delete_admin on public.orders;
+create policy orders_delete_admin on public.orders
+  for delete to authenticated
+  using (public.is_admin());
+
+-- 2) تفكيك الكوبون قبل الحذف (قبل ما الـ cascade يمسح صفوف الاستخدام)
+create or replace function public.release_order_coupon(p_order_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path to 'public'
+as $function$
+begin
+  update public.coupons c
+  set times_used = greatest(c.times_used - t.n, 0)
+  from (
+    select cu.coupon_id, count(*) as n
+    from public.coupon_usage cu
+    where cu.order_id = p_order_id
+    group by cu.coupon_id
+  ) t
+  where c.id = t.coupon_id;
+end;
+$function$;
+
+create or replace function public.trg_release_coupon_on_order_delete()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'public'
+as $function$
+begin
+  perform public.release_order_coupon(old.id);
+  return null;
+end;
+$function$;
+
+drop trigger if exists trg_release_coupon_on_delete on public.orders;
+create trigger trg_release_coupon_on_delete
+  before delete on public.orders
+  for each row
+  execute function public.trg_release_coupon_on_order_delete();
+
+comment on function public.release_order_coupon(uuid) is
+  'بتفكّ استخدام الكوبون لطلب بيتمسح: بتنقّص coupons.times_used بعدد مرات الاستخدام الفعلية.';
