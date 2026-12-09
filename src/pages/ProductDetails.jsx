@@ -275,7 +275,9 @@ export default function ProductDetails() {
 
             <div className="mt-6 space-y-5">
               <ColorSwatches colors={product.colors} selected={selectedColor} onSelect={setSelectedColor} />
-              <SizeSelector sizes={product.sizes} selected={selectedSize} onSelect={setSelectedSize} />
+              {!product.isDemo && (
+                <SizeSelector sizes={product.sizes} selected={selectedSize} onSelect={setSelectedSize} />
+              )}
               {product.inStock && !product.isDemo && (
                 <QuantitySelector value={quantity} onChange={setQuantity} max={product.stockCount} />
               )}
