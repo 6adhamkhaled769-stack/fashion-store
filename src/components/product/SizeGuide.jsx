@@ -34,9 +34,31 @@ function NumRange({ children }) {
   )
 }
 
-export default function SizeGuide({ whatsappDigits, isBottoms = false }) {
+const MEN_TOPS = [
+  { size: 'S', bust: '90 – 94', waist: '76 – 80', hip: '94 – 98' },
+  { size: 'M', bust: '96 – 100', waist: '82 – 86', hip: '98 – 102' },
+  { size: 'L', bust: '102 – 106', waist: '88 – 92', hip: '102 – 106' },
+  { size: 'XL', bust: '108 – 112', waist: '94 – 98', hip: '106 – 110' },
+  { size: 'XXL', bust: '114 – 118', waist: '100 – 104', hip: '110 – 114' },
+]
+
+const MEN_BOTTOMS = [
+  { size: 'S', waist: '76 – 80', hip: '94 – 98', length: '102' },
+  { size: 'M', waist: '82 – 86', hip: '98 – 102', length: '103' },
+  { size: 'L', waist: '88 – 92', hip: '102 – 106', length: '104' },
+  { size: 'XL', waist: '94 – 98', hip: '106 – 110', length: '105' },
+  { size: 'XXL', waist: '100 – 104', hip: '110 – 114', length: '106' },
+]
+
+export default function SizeGuide({ whatsappDigits, isBottoms = false, isMen = false }) {
   const [isOpen, setIsOpen] = useState(false)
-  const rows = isBottoms ? BOTTOMS : TOPS
+  const rows = isMen
+    ? isBottoms
+      ? MEN_BOTTOMS
+      : MEN_TOPS
+    : isBottoms
+      ? BOTTOMS
+      : TOPS
 
   return (
     <>
@@ -64,7 +86,7 @@ export default function SizeGuide({ whatsappDigits, isBottoms = false }) {
             <div className="mb-3 flex items-start justify-between gap-4">
               <div>
                 <h2 className="font-[var(--font-heading)] text-lg font-semibold">دليل المقاسات</h2>
-                <p className="mt-1 text-xs text-[var(--color-text-muted)]">كل الأرقام بالسنتيمتر، وبتتقاس على الجسم مباشرة.</p>
+                <p className="mt-1 text-xs text-[var(--color-text-muted)]">{isMen ? 'كل الأرقام بالسنتيمتر، وبتتقاس على الجسم مباشرة. الجدول ده مقاسات رجالي.' : 'كل الأرقام بالسنتيمتر، وبتتقاس على الجسم مباشرة.'}</p>
               </div>
               <button
                 type="button"
