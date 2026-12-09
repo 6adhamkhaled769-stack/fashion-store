@@ -1,10 +1,12 @@
 import { supabase } from '@/lib/supabaseClient'
 
 const ADMIN_ORDER_SELECT = `
-  id, order_number, customer_name, phone, email, address, city, notes, status,
+  id, order_number, customer_name, phone, email, address, city, governorate, notes, status,
   payment_method, payment_status, transfer_reference, transfer_receipt_path,
+  courier_name, tracking_number,
   subtotal, discount_amount, coupon_code, shipping_fee, total, created_at,
-  order_items ( id, product_name, size, color_name, unit_price, quantity, line_total )
+  order_items ( id, product_name, size, color_name, unit_price, quantity, line_total ),
+  order_status_history ( status, created_at )
 `
 
 /**
@@ -33,6 +35,22 @@ export async function listOrders({ search, status } = {}) {
 export async function updateOrderStatus(id, status) {
   const { error } = await supabase.from('orders').update({ status }).eq('id', id)
   if (error) throw new Error('تعذّر تحديث حالة الطلب')
+}
+
+/**
+ * updateOrderShipping — شركة التوصيل ورقم بوليصة الشحن. الرقم ده بيظهر
+ * للعميل في صفحة تتبّع الطلب، فالأدمن بيكتبه وقت الشحن.
+ */
+export async function updateOrderShipping(id, { courierName, trackingNumber }) {
+  const { error } = await supabase
+    .from('orders')
+    .update({
+      courier_name: courierName?.trim() || null,
+      tracking_number: trackingNumber?.trim() || null,
+    })
+    .eq('id', id)
+
+  if (error) throw new Error('تعذّر حفظ بيانات الشحن')
 }
 
 /**

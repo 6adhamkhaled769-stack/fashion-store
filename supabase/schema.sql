@@ -1342,3 +1342,344 @@ drop policy if exists "payment_receipts_admin_read" on storage.objects;
 create policy "payment_receipts_admin_read" on storage.objects
   for select to authenticated
   using (bucket_id = 'payment-receipts' and public.is_admin());
+
+-- =====================================================================
+-- 14) المدينة بعد المحافظة + تتبّع الطلب — 9 ديسمبر 2026
+--     (مطبَّق على قاعدة البيانات الحية)
+-- =====================================================================
+
+-- =====================================================================
+-- 14) المدينة بعد المحافظة + تتبّع الطلب — 9 ديسمبر 2026
+-- =====================================================================
+
+-- 1) المحافظة كعمود منفصل عن المدينة، وبيانات شركة الشحن/رقم التتبّع
+alter table public.orders add column if not exists governorate text;
+alter table public.orders add column if not exists courier_name text;
+alter table public.orders add column if not exists tracking_number text;
+
+comment on column public.orders.city is
+  'المدينة/المركز اللي اختاره العميل بعد المحافظة (قبل 9 ديسمبر 2026 كان بيخزّن المحافظة)';
+comment on column public.orders.governorate is
+  'المحافظة — عمود منفصل عن المدينة من 9 ديسمبر 2026';
+comment on column public.orders.tracking_number is
+  'رقم بوليصة الشحن عند شركة التوصيل — يظهر للعميل في صفحة تتبّع الطلب';
+
+-- الطلبات القديمة: city كانت بتخزّن المحافظة، فننسخها للمحافظة
+update public.orders
+   set governorate = city
+ where governorate is null
+   and city is not null;
+
+-- 2) سجل حالات الطلب — كل تغيير حالة بيتسجّل بوقته لعرضه للعميل
+create table if not exists public.order_status_history (
+  id         uuid primary key default gen_random_uuid(),
+  order_id   uuid not null references public.orders(id) on delete cascade,
+  status     text not null check (status in ('pending', 'confirmed', 'preparing', 'shipped', 'delivered', 'cancelled')),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists order_status_history_order_idx
+  on public.order_status_history (order_id, created_at);
+
+alter table public.order_status_history enable row level security;
+
+-- القراءة: الأدمن، أو صاحب الطلب المسجَّل. مفيش كتابة من العميل —
+-- السجل بيتكتب من trigger على orders بس.
+drop policy if exists order_status_history_select on public.order_status_history;
+create policy order_status_history_select on public.order_status_history
+  for select to authenticated
+  using (
+    public.is_admin()
+    or exists (
+      select 1 from public.orders o
+      where o.id = order_status_history.order_id
+        and o.user_id = auth.uid()
+    )
+  );
+
+create or replace function public.log_order_status()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'public'
+as $function$
+begin
+  if tg_op = 'INSERT' then
+    insert into public.order_status_history (order_id, status, created_at)
+    values (new.id, new.status, coalesce(new.created_at, now()));
+  elsif tg_op = 'UPDATE' and new.status is distinct from old.status then
+    insert into public.order_status_history (order_id, status)
+    values (new.id, new.status);
+  end if;
+  return null;
+end;
+$function$;
+
+drop trigger if exists orders_log_status_insert on public.orders;
+create trigger orders_log_status_insert
+  after insert on public.orders
+  for each row execute function public.log_order_status();
+
+drop trigger if exists orders_log_status_update on public.orders;
+create trigger orders_log_status_update
+  after update on public.orders
+  for each row execute function public.log_order_status();
+
+-- تعبئة السجل للطلبات الموجودة قبل الإضافة
+insert into public.order_status_history (order_id, status, created_at)
+select o.id, 'pending', o.created_at
+from public.orders o
+where not exists (
+  select 1 from public.order_status_history h where h.order_id = o.id
+);
+
+insert into public.order_status_history (order_id, status, created_at)
+select o.id, o.status, o.updated_at
+from public.orders o
+where o.status <> 'pending'
+  and not exists (
+    select 1 from public.order_status_history h
+    where h.order_id = o.id and h.status = o.status
+  );
+
+-- 3) create_order: يستقبل المدينة والمحافظة منفصلين
+create or replace function public.create_order(payload jsonb)
+ returns table(id uuid, order_number text)
+ language plpgsql
+ security definer
+ set search_path to 'public'
+as $function$
+declare
+  v_order_id     uuid;
+  v_order_number text;
+  v_item         jsonb;
+  v_variant_id   uuid;
+  v_product_id   uuid;
+  v_stock        integer;
+  v_product_name text;
+  v_quantity     integer;
+  v_count        integer;
+  v_payment      text;
+  v_reference    text;
+  v_receipt      text;
+  v_settings     public.store_settings%rowtype;
+begin
+  if coalesce(trim(payload->>'customer_name'), '') = '' then
+    raise exception 'اسم العميل مطلوب';
+  end if;
+  if coalesce(trim(payload->>'phone'), '') = '' then
+    raise exception 'رقم الهاتف مطلوب';
+  end if;
+  if coalesce(trim(payload->>'address'), '') = '' then
+    raise exception 'العنوان مطلوب';
+  end if;
+  if coalesce(trim(payload->>'city'), '') = '' then
+    raise exception 'المدينة مطلوبة';
+  end if;
+  if length(payload->>'customer_name') > 100
+     or length(payload->>'address') > 500
+     or length(coalesce(payload->>'notes', '')) > 1000
+     or length(coalesce(payload->>'email', '')) > 254
+     or length(coalesce(payload->>'city', '')) > 100
+     or length(coalesce(payload->>'governorate', '')) > 100 then
+    raise exception 'بيانات الطلب طويلة جدًا';
+  end if;
+  if length(regexp_replace(payload->>'phone', '[^0-9]', '', 'g')) not between 8 and 15 then
+    raise exception 'رقم الهاتف غير صحيح';
+  end if;
+
+  -- طريقة الدفع: كاش افتراضيًا، والتحويل فقط لو مفعّل من الإعدادات
+  v_payment := coalesce(nullif(trim(payload->>'payment_method'), ''), 'cod');
+  if v_payment not in ('cod', 'transfer_wallet', 'transfer_instapay') then
+    raise exception 'طريقة الدفع غير مدعومة';
+  end if;
+
+  if v_payment <> 'cod' then
+    select s.* into v_settings from public.store_settings s where s.id = 1;
+    if not coalesce(v_settings.transfer_enabled, false) then
+      raise exception 'الدفع بالتحويل غير متاح حاليًا';
+    end if;
+
+    v_reference := nullif(trim(coalesce(payload->>'transfer_reference', '')), '');
+    if v_reference is null or length(v_reference) > 100 then
+      raise exception 'بيانات التحويل مطلوبة';
+    end if;
+
+    if v_payment = 'transfer_wallet' then
+      if coalesce(trim(coalesce(v_settings.transfer_wallet_number, '')), '') = '' then
+        raise exception 'التحويل بالمحفظة غير متاح حاليًا';
+      end if;
+      if length(regexp_replace(v_reference, '[^0-9]', '', 'g')) not between 8 and 15 then
+        raise exception 'رقم المحفظة المُدخل غير صحيح';
+      end if;
+    elsif v_payment = 'transfer_instapay' then
+      if coalesce(trim(coalesce(v_settings.instapay_handle, '')), '') = '' then
+        raise exception 'التحويل بإنستا باي غير متاح حاليًا';
+      end if;
+      if v_reference !~ '^[^@[:space:]]+@[^@[:space:]]+$' then
+        raise exception 'عنوان إنستا باي المُدخل غير صحيح';
+      end if;
+    end if;
+
+    v_receipt := nullif(trim(coalesce(payload->>'transfer_receipt_path', '')), '');
+    if v_receipt is not null and (length(v_receipt) > 300 or v_receipt like '%..%') then
+      raise exception 'بيانات الإيصال غير صحيحة';
+    end if;
+  end if;
+
+  v_count := jsonb_array_length(coalesce(payload->'items', '[]'::jsonb));
+  if v_count = 0 then
+    raise exception 'لا يمكن إنشاء طلب بدون منتجات';
+  end if;
+  if v_count > 20 then
+    raise exception 'عدد المنتجات في الطلب كبير جدًا';
+  end if;
+
+  insert into public.orders (
+    user_id, customer_name, phone, email, address, city, governorate, notes,
+    payment_method, transfer_reference, transfer_receipt_path,
+    subtotal, shipping_fee, discount_amount, total
+  ) values (
+    auth.uid(),
+    trim(payload->>'customer_name'),
+    trim(payload->>'phone'),
+    nullif(trim(payload->>'email'), ''),
+    trim(payload->>'address'),
+    trim(payload->>'city'),
+    nullif(trim(coalesce(payload->>'governorate', '')), ''),
+    payload->>'notes',
+    v_payment,
+    v_reference,
+    v_receipt,
+    0, 0, 0, 0 -- تُصحَّح تلقائيًا بواسطة trigger recalc_order_totals بعد إدراج السطور
+  )
+  returning public.orders.id, public.orders.order_number into v_order_id, v_order_number;
+
+  for v_item in select * from jsonb_array_elements(payload->'items')
+  loop
+    v_product_id := nullif(v_item->>'product_id', '')::uuid;
+    v_variant_id := nullif(v_item->>'variant_id', '')::uuid;
+    v_quantity   := coalesce((v_item->>'quantity')::integer, 1);
+
+    if v_product_id is null
+       or not exists (select 1 from public.products p where p.id = v_product_id and p.is_active) then
+      raise exception 'منتج غير متاح';
+    end if;
+
+    if v_quantity < 1 or v_quantity > 10 then
+      raise exception 'الكمية غير صحيحة';
+    end if;
+
+    if v_variant_id is not null then
+      select pv.stock into v_stock
+      from public.product_variants pv
+      where pv.id = v_variant_id and pv.product_id = v_product_id
+      for update;
+
+      if v_stock is null then
+        raise exception 'المتغيّر المطلوب غير موجود';
+      end if;
+
+      if v_stock < v_quantity then
+        select name into v_product_name from public.products where id = v_product_id;
+        raise exception 'الكمية المطلوبة من "%" غير متوفرة، المتوفر حاليًا: % فقط',
+          coalesce(v_product_name, 'المنتج'), v_stock;
+      end if;
+    end if;
+
+    insert into public.order_items (
+      order_id, product_id, variant_id, product_name, size, color_name, unit_price, quantity, line_total
+    ) values (
+      v_order_id, v_product_id, v_variant_id,
+      coalesce(v_item->>'product_name', ''),
+      v_item->>'size', v_item->>'color_name',
+      0, v_quantity, 0
+    );
+  end loop;
+
+  -- كوبون الخصم (اختياري): القاعدة هي اللي بتتحقق منه وبتخصم، مش الموقع
+  if coalesce(trim(payload->>'coupon_code'), '') <> '' then
+    perform public.apply_order_coupon(v_order_id, payload->>'coupon_code');
+  end if;
+
+  return query select v_order_id, v_order_number;
+end;
+$function$;
+
+-- 4) track_order — تتبّع الزائر لطلبه برقم الطلب + رقم الهاتف
+-- (العميل الزائر مالوش حساب، وسياسة RLS بتمنعه يقرأ orders مباشرة،
+-- فالدالة دي هي الطريق الوحيد: لازم يعرف الرقم والتليفون مع بعض).
+create or replace function public.track_order(p_order_number text, p_phone text)
+returns jsonb
+language plpgsql
+security definer
+set search_path to 'public'
+as $function$
+declare
+  v_order  public.orders%rowtype;
+  v_digits text;
+begin
+  v_digits := regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g');
+
+  if coalesce(trim(p_order_number), '') = '' or length(v_digits) < 8 then
+    return null;
+  end if;
+
+  select * into v_order
+  from public.orders o
+  where upper(trim(o.order_number)) = upper(trim(p_order_number))
+    and regexp_replace(o.phone, '[^0-9]', '', 'g') = v_digits
+  limit 1;
+
+  if v_order.id is null then
+    return null;
+  end if;
+
+  return jsonb_build_object(
+    'order', jsonb_build_object(
+      'order_number',    v_order.order_number,
+      'status',          v_order.status,
+      'payment_method',  v_order.payment_method,
+      'payment_status',  v_order.payment_status,
+      'customer_name',   v_order.customer_name,
+      'address',         v_order.address,
+      'city',            v_order.city,
+      'governorate',     v_order.governorate,
+      'subtotal',        v_order.subtotal,
+      'discount_amount', v_order.discount_amount,
+      'shipping_fee',    v_order.shipping_fee,
+      'total',           v_order.total,
+      'coupon_code',     v_order.coupon_code,
+      'courier_name',    v_order.courier_name,
+      'tracking_number', v_order.tracking_number,
+      'created_at',      v_order.created_at,
+      'updated_at',      v_order.updated_at
+    ),
+    'items', coalesce((
+      select jsonb_agg(
+               jsonb_build_object(
+                 'product_name', i.product_name,
+                 'size',         i.size,
+                 'color_name',   i.color_name,
+                 'quantity',     i.quantity,
+                 'unit_price',   i.unit_price,
+                 'line_total',   i.line_total
+               ) order by i.id
+             )
+      from public.order_items i
+      where i.order_id = v_order.id
+    ), '[]'::jsonb),
+    'history', coalesce((
+      select jsonb_agg(
+               jsonb_build_object('status', h.status, 'created_at', h.created_at)
+               order by h.created_at, h.id
+             )
+      from public.order_status_history h
+      where h.order_id = v_order.id
+    ), '[]'::jsonb)
+  );
+end;
+$function$;
+
+revoke all on function public.track_order(text, text) from public;
+grant execute on function public.track_order(text, text) to anon, authenticated;

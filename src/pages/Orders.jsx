@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertCircle, PackageSearch } from 'lucide-react'
+import { AlertCircle, PackageSearch, Truck } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
@@ -138,9 +138,18 @@ export default function Orders() {
                     <span>{formatPrice(order.total, currency)}</span>
                   </div>
 
-                  {canCancel && (
-                    <div className="mt-3 flex justify-end border-t border-[var(--color-border)] pt-3">
-                      {confirmingCancelId === order.id ? (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3">
+                    <Link
+                      to={`/track?order=${encodeURIComponent(order.order_number)}`}
+                      state={{ phone: user.phone }}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-secondary)] hover:underline"
+                    >
+                      <Truck className="size-3.5" strokeWidth={1.8} />
+                      تتبّع الطلب
+                    </Link>
+
+                    {canCancel &&
+                      (confirmingCancelId === order.id ? (
                         <div className="flex items-center gap-2 text-xs">
                           <span className="text-[var(--color-text-muted)]">تأكيد إلغاء الطلب؟</span>
                           <button
@@ -167,9 +176,8 @@ export default function Orders() {
                         >
                           إلغاء الطلب
                         </button>
-                      )}
-                    </div>
-                  )}
+                      ))}
+                  </div>
                 </div>
               )
             })}

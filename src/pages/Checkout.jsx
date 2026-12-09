@@ -11,6 +11,7 @@ import { useStoreConfig } from '@/context/StoreConfigContext'
 import { createOrder, uploadTransferReceipt } from '@/services/ordersService'
 import { findCouponByCode } from '@/services/productsService'
 import { EGYPT_GOVERNORATES } from '@/lib/egyptGovernorates'
+import { getCitiesForGovernorate, matchCity } from '@/lib/egyptCities'
 import { isTransferMethod } from '@/lib/paymentMethods'
 import { formatPrice } from '@/utils/formatPrice'
 import { formatCoordinates, getCurrentCoordinates, mapsLink, reverseGeocode } from '@/lib/location'
@@ -19,6 +20,9 @@ const inputClass =
   'h-11 w-full rounded-[3px] border border-[var(--color-border)] bg-transparent px-3 text-sm outline-none focus-visible:border-[var(--color-secondary)]'
 
 const PHONE_REGEX = /^01[0125][0-9]{8}$/
+
+// قيمة اختيار "مدينة تانية" في قائمة المدن — بتفتح خانة كتابة حرّة
+const OTHER_CITY = '__other__'
 
 /**
  * Checkout — صفحة إتمام الطلب (PHASE 10، الجزء 1/2).
@@ -34,13 +38,15 @@ const PHONE_REGEX = /^01[0125][0-9]{8}$/
 export default function Checkout() {
   const { items, subtotal, totalSavings, clearCart } = useCart()
   const { user, isAuthenticated } = useAuth()
-  const { currency, getShippingFee, transfer } = useStoreConfig()
+  const { currency, getShippingFee, transfer, contact } = useStoreConfig()
 
   const [form, setForm] = useState({
     name: user?.name ?? '',
     phone: user?.phone ?? '',
     email: user?.email ?? '',
     governorate: '',
+    city: '',
+    cityOther: '',
     address: '',
     notes: '',
   })
@@ -111,8 +117,19 @@ export default function Checkout() {
   }
 
   function updateField(field, value) {
-    setForm((prev) => ({ ...prev, [field]: value }))
+    setForm((prev) => {
+      // تغيير المحافظة بيفرّغ المدينة — قائمة المدن بتاعة محافظة تانية
+      if (field === 'governorate' && value !== prev.governorate) {
+        return { ...prev, governorate: value, city: '', cityOther: '' }
+      }
+      return { ...prev, [field]: value }
+    })
   }
+
+  // المدن المتاحة للمحافظة المختارة — القائمة بتظهر بعد اختيار المحافظة
+  const cities = getCitiesForGovernorate(form.governorate)
+  // الاسم اللي هيتخزّن فعلًا: من القائمة، أو اللي العميل كتبه في "مدينة تانية"
+  const cityName = form.city === OTHER_CITY ? form.cityOther.trim() : form.city
 
   /**
    * زرار "استخدم موقعي الحالي": بياخد إحداثيات الجهاز، ويحاول يعرف
@@ -127,22 +144,29 @@ export default function Checkout() {
       const pin = `📍 موقع GPS: ${formatCoordinates(lat, lng)}\n${mapsLink(lat, lng)}`
 
       let detectedGovernorate = ''
+      let detectedCity = ''
       try {
         const geo = await reverseGeocode(lat, lng)
         detectedGovernorate = geo.governorate || ''
+        detectedCity = geo.city || ''
       } catch {
         // مش عارفين المحافظة من الإحداثيات — بنكمّل بالدبوس لوحده
       }
 
-      setForm((prev) => ({
-        ...prev,
-        governorate: prev.governorate || detectedGovernorate,
-        address: prev.address.includes('موقع GPS')
+      setForm((prev) => {
+        const governorate = prev.governorate || detectedGovernorate
+        return {
+          ...prev,
+          governorate,
+          // لو اسم المدينة اللي رجع من الخدمة موجود في قائمة المحافظة، بنختاره
+          city: prev.city || (governorate ? matchCity(governorate, detectedCity) : ''),
+          address: prev.address.includes('موقع GPS')
           ? prev.address
           : prev.address.trim()
             ? `${prev.address.trim()}\n${pin}`
             : pin,
-      }))
+        }
+      })
 
       toast.success(
         detectedGovernorate
@@ -161,6 +185,8 @@ export default function Checkout() {
     if (!form.name.trim()) next.name = 'الاسم مطلوب'
     if (!PHONE_REGEX.test(form.phone.trim())) next.phone = 'رقم هاتف مصري غير صحيح (مثال: 01012345678)'
     if (!form.governorate) next.governorate = 'اختاروا المحافظة'
+    if (!form.city) next.city = 'اختاروا المدينة'
+    else if (form.city === OTHER_CITY && cityName.length < 2) next.city = 'اكتبوا اسم المدينة'
     if (!form.address.trim() || form.address.trim().length < 8) next.address = 'اكتبوا عنوانًا تفصيليًا (شارع، رقم عقار...)'
 
     // بيانات مرسل التحويل إجبارية مع طرق التحويل — بنطابقها مع
@@ -194,7 +220,7 @@ export default function Checkout() {
 
       const order = await createOrder({
         couponCode: appliedCoupon?.code,
-        customer: form,
+        customer: { ...form, city: cityName },
         items,
         paymentMethod,
         transferReference,
@@ -211,16 +237,29 @@ export default function Checkout() {
     }
   }
 
-  // شاشة التأكيد بعد نجاح الطلب
+  // شاشة التأكيد بعد نجاح الطلب — أهم حاجة فيها رقم الطلب وطريق التتبّع
   if (placedOrder) {
+    const whatsapp = (contact?.whatsapp ?? '').replace(/[^0-9]/g, '')
+    const supportHref = whatsapp
+      ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(`أهلاً، بخصوص طلبي رقم ${placedOrder.order_number}`)}`
+      : null
+
     return (
-      <Container className="flex flex-col items-center justify-center gap-3 py-24 text-center">
+      <Container className="flex flex-col items-center justify-center gap-3 py-20 text-center">
         <Seo title="تم استلام الطلب" noIndex />
         <CheckCircle2 className="size-12 text-[var(--color-success)]" strokeWidth={1.4} />
         <h1 className="font-[var(--font-heading)] text-2xl font-semibold">تم استلام طلبكم بنجاح</h1>
-        <p className="text-[var(--color-text-muted)]">
-          رقم الطلب: <span className="font-medium text-[var(--color-text)]">{placedOrder.order_number}</span>
+
+        <div className="mt-1 rounded-[var(--radius-md)] border border-[var(--color-border)] px-8 py-4">
+          <p className="text-xs text-[var(--color-text-muted)]">رقم الطلب</p>
+          <p dir="ltr" className="font-[var(--font-heading)] text-2xl font-semibold tracking-wide">
+            {placedOrder.order_number}
+          </p>
+        </div>
+        <p className="max-w-sm text-xs text-[var(--color-text-muted)]">
+          احفظوا الرقم ده — بيه تتابعوا الطلب في أي وقت من صفحة "تتبّع طلبك".
         </p>
+
         {isTransferMethod(paymentMethod) ? (
           <div className="max-w-sm space-y-2 text-sm text-[var(--color-text-muted)]">
             <p>
@@ -240,16 +279,37 @@ export default function Checkout() {
             هنتواصل معاكم على رقم الهاتف لتأكيد الطلب قبل الشحن. الدفع عند الاستلام.
           </p>
         )}
+
         <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
+          <Button
+            as={Link}
+            to={`/track?order=${encodeURIComponent(placedOrder.order_number)}`}
+            state={{ phone: form.phone }}
+            variant="primary"
+            size="md"
+          >
+            تتبّع الطلب
+          </Button>
           <Button as={Link} to="/products" variant="outline" size="md">
             متابعة التسوق
           </Button>
           {isAuthenticated && (
-            <Button as={Link} to="/orders" variant="primary" size="md">
+            <Button as={Link} to="/orders" variant="ghost" size="md">
               عرض طلباتي
             </Button>
           )}
         </div>
+
+        {supportHref && (
+          <a
+            href={supportHref}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-1 text-xs font-medium text-[var(--color-secondary)] hover:underline"
+          >
+            عندكم سؤال؟ كلّمونا على واتساب
+          </a>
+        )}
       </Container>
     )
   }
@@ -333,6 +393,38 @@ export default function Checkout() {
               </select>
               {errors.governorate && <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.governorate}</p>}
             </div>
+
+            {/* المدينة: القائمة بتظهر بعد اختيار المحافظة، وفيها مدن المحافظة بس.
+                قائمة منسدلة أصلية (select) لأنها أسهل حاجة على الموبايل. */}
+            {form.governorate && (
+              <div>
+                <label htmlFor="city" className="mb-1.5 block text-sm font-medium">المدينة / المركز</label>
+                <select
+                  id="city"
+                  value={form.city}
+                  onChange={(e) => updateField('city', e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">اختاروا المدينة</option>
+                  {cities.map((city) => (
+                    <option key={city} value={city}>{city}</option>
+                  ))}
+                  <option value={OTHER_CITY}>مدينة تانية (اكتبوها)</option>
+                </select>
+
+                {form.city === OTHER_CITY && (
+                  <input
+                    value={form.cityOther}
+                    onChange={(e) => updateField('cityOther', e.target.value)}
+                    placeholder="اسم المدينة أو المركز"
+                    aria-label="اسم المدينة"
+                    className={inputClass + ' mt-2'}
+                  />
+                )}
+
+                {errors.city && <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.city}</p>}
+              </div>
+            )}
 
             <div>
               <label htmlFor="address" className="mb-1.5 block text-sm font-medium">العنوان بالتفصيل</label>

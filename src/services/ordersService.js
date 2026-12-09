@@ -51,7 +51,8 @@ export async function createOrder({ customer, items, paymentMethod = 'cod', tran
     phone: customer.phone,
     email: customer.email || null,
     address: customer.address,
-    city: customer.governorate,
+    city: customer.city,
+    governorate: customer.governorate,
     notes: customer.notes || null,
     payment_method: paymentMethod,
     items: items.map((item) => ({
@@ -86,6 +87,22 @@ export async function createOrder({ customer, items, paymentMethod = 'cod', tran
   }
 
   return data?.[0]
+}
+
+/**
+ * trackOrder — حالة طلب واحد لصاحبه أو للزائر اللي معاه رقم الطلب
+ * ورقم التليفون اللي طلب بيه. الدالة track_order في قاعدة البيانات
+ * هي اللي بتتحقق (الزائر مالوش حساب، وسياسة RLS بتمنعه يقرأ orders
+ * مباشرة)، وبترجع null لو البيانات مش مطابقة.
+ */
+export async function trackOrder(orderNumber, phone) {
+  const { data, error } = await supabase.rpc('track_order', {
+    p_order_number: orderNumber,
+    p_phone: phone,
+  })
+
+  if (error) throw new Error(error.message || 'تعذّر جلب حالة الطلب')
+  return data
 }
 
 const RECEIPTS_BUCKET = 'payment-receipts'

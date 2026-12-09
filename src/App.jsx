@@ -25,6 +25,7 @@ const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'))
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'))
 const Profile = lazy(() => import('@/pages/Profile'))
 const Orders = lazy(() => import('@/pages/Orders'))
+const TrackOrder = lazy(() => import('@/pages/TrackOrder'))
 const Wishlist = lazy(() => import('@/pages/Wishlist'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 const Policy = lazy(() => import('@/pages/Policy'))
@@ -94,6 +95,8 @@ function App() {
               }
             />
             <Route path="/wishlist" element={<Wishlist />} />
+            {/* تتبّع الطلب متاح للزائر — مش محتاج تسجيل دخول */}
+            <Route path="/track" element={<TrackOrder />} />
 
             <Route path="*" element={<NotFound />} />
           </Route>

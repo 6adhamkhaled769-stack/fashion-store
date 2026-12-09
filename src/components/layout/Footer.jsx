@@ -13,8 +13,6 @@ export default function Footer() {
   const [email, setEmail] = useState('')
   const [subscribed, setSubscribed] = useState(false)
   const [isSending, setIsSending] = useState(false)
-  // رقم الواتساب بصيغة دولية أرقام فقط لرابط wa.me (تتبّع الطلب مؤقتًا عبر واتساب)
-  const whatsapp = (contact?.whatsapp ?? '').replace(/[^0-9]/g, '')
 
   async function handleSubscribe(e) {
     e.preventDefault()
@@ -55,11 +53,7 @@ export default function Footer() {
               <li><Link to="/products" className="hover:text-[var(--color-text)]">كل المنتجات</Link></li>
               <li><Link to="/products?sort=newest" className="hover:text-[var(--color-text)]">وصل حديثًا</Link></li>
               <li><Link to="/products?tag=sale" className="hover:text-[var(--color-text)]">العروض</Link></li>
-              <li>{whatsapp ? (
-                <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer" className="hover:text-[var(--color-text)]">تتبّع طلبي</a>
-              ) : (
-                <Link to="/orders" className="hover:text-[var(--color-text)]">تتبّع طلبي</Link>
-              )}</li>
+              <li><Link to="/track" className="hover:text-[var(--color-text)]">تتبّع طلبي</Link></li>
               <li><Link to="/shipping" className="hover:text-[var(--color-text)]">الشحن والتوصيل</Link></li>
               <li><Link to="/returns" className="hover:text-[var(--color-text)]">الاستبدال والاسترجاع</Link></li>
               <li><Link to="/privacy" className="hover:text-[var(--color-text)]">سياسة الخصوصية</Link></li>
