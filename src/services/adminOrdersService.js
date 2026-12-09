@@ -38,6 +38,17 @@ export async function updateOrderStatus(id, status) {
 }
 
 /**
+ * deleteOrder — حذف الطلب نهائيًا (الأدمن فقط). الحذف في القاعدة هو اللي
+ * بيتولّى الباقي: سطور الطلب وسجل الحالات بيتمسحوا بالـ cascade، والمخزون
+ * بيرجع لو الكمية لسه محجوزة، واستخدام الكوبون بيتفك. مش بنعمل أي حاجة من
+ * دول هنا عشان مفيش حاجة تتحسب مرتين.
+ */
+export async function deleteOrder(id) {
+  const { error } = await supabase.from('orders').delete().eq('id', id)
+  if (error) throw new Error('تعذّر حذف الطلب')
+}
+
+/**
  * updateOrderShipping — شركة التوصيل ورقم بوليصة الشحن. الرقم ده بيظهر
  * للعميل في صفحة تتبّع الطلب، فالأدمن بيكتبه وقت الشحن.
  */

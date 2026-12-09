@@ -10,6 +10,7 @@ import {
   markTransferPaid,
   markTransferNotReceived,
   updateOrderShipping,
+  deleteOrder,
   getReceiptSignedUrl,
 } from '@/services/adminOrdersService'
 import { ORDER_STATUSES } from '@/lib/mockOrders'
@@ -46,6 +47,8 @@ export default function AdminOrders() {
   const [busyId, setBusyId] = useState(null)
   // مسوّدة بيانات الشحن لكل طلب — بتتحفظ لما الأدمن يدوس "حفظ"
   const [shippingDraft, setShippingDraft] = useState({})
+  // الطلب المفتوح عليه تأكيد الحذف — الحذف خطوة نهائية، فمحتاجة خطوتين
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState(null)
 
   useEffect(() => {
     let cancelled = false
@@ -139,6 +142,35 @@ export default function AdminOrders() {
     } finally {
       setBusyId(null)
     }
+  }
+
+  async function handleDeleteOrder(order) {
+    setBusyId(order.id)
+    try {
+      await deleteOrder(order.id)
+      setOrders((prev) => prev.filter((o) => o.id !== order.id))
+      setConfirmingDeleteId(null)
+      setExpandedId(null)
+      toast.success('تم حذف الطلب')
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  /**
+   * نص تأكيد الحذف بيتغيّر حسب حالة الطلب، عشان الأدمن يعرف بالظبط
+   * المخزون هيرجع ولا لأ قبل ما يدوس.
+   */
+  function deleteConsequences(order) {
+    if (order.status === 'cancelled') {
+      return 'المخزون اترجّع وقت الإلغاء، فمش هيتغيّر تاني. استخدام الكوبون (لو كان فيه) هيتفك.'
+    }
+    if (order.status === 'shipped' || order.status === 'delivered') {
+      return 'الطلب اتشحن/اتسلّم، يعني البضاعة خرجت من المخزن — فالمخزون مش هيرجع. استخدام الكوبون هيتفك.'
+    }
+    return 'كميات المنتجات هترجع للمخزون، واستخدام الكوبون (لو كان فيه) هيتفك.'
   }
 
   async function handleMarkTransferPaid(orderId) {
@@ -446,6 +478,41 @@ export default function AdminOrders() {
                         )}
                       </div>
                     )}
+
+                    {/* حذف الطلب نهائيًا — بتأكيد واضح، ومش من أول دوسة */}
+                    <div className="border-t border-[var(--color-border)] pt-3">
+                      {confirmingDeleteId === order.id ? (
+                        <div className="rounded-[var(--radius-sm)] border border-[var(--color-danger)]/40 bg-[var(--color-danger)]/5 p-3">
+                          <p className="text-sm font-medium text-[var(--color-danger)]">
+                            حذف الطلب {order.order_number} نهائيًا؟
+                          </p>
+                          <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
+                            هيتشال الطلب ومنتجاته وسجل حالاته من النظام، {deleteConsequences(order)} ومش هينفع الرجوع في الخطوة دي.
+                          </p>
+                          <div className="mt-3 flex flex-wrap items-center gap-2">
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              isLoading={busyId === order.id}
+                              onClick={() => handleDeleteOrder(order)}
+                            >
+                              نعم، احذف نهائيًا
+                            </Button>
+                            <Button variant="ghost" size="sm" onClick={() => setConfirmingDeleteId(null)}>
+                              تراجع
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingDeleteId(order.id)}
+                          className="text-xs font-medium text-[var(--color-danger)] hover:underline"
+                        >
+                          حذف الطلب نهائيًا
+                        </button>
+                      )}
+                    </div>
 
                     <div className="border-t border-[var(--color-border)] pt-3 text-sm">
                       <div className="flex flex-wrap items-center justify-between gap-2">
