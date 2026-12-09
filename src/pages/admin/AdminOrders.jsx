@@ -9,9 +9,11 @@ import {
   updateOrderStatus,
   markTransferPaid,
   markTransferNotReceived,
+  updateOrderShipping,
   getReceiptSignedUrl,
 } from '@/services/adminOrdersService'
 import { ORDER_STATUSES } from '@/lib/mockOrders'
+import { formatDateTime } from '@/lib/orderTracking'
 import { isTransferMethod, paymentMethodLabel, PAYMENT_STATUS_LABELS } from '@/lib/paymentMethods'
 import { formatPrice } from '@/utils/formatPrice'
 import { cn } from '@/utils/cn'
@@ -42,6 +44,8 @@ export default function AdminOrders() {
   const [retryKey, setRetryKey] = useState(0)
   const [expandedId, setExpandedId] = useState(null)
   const [busyId, setBusyId] = useState(null)
+  // مسوّدة بيانات الشحن لكل طلب — بتتحفظ لما الأدمن يدوس "حفظ"
+  const [shippingDraft, setShippingDraft] = useState({})
 
   useEffect(() => {
     let cancelled = false
@@ -70,6 +74,51 @@ export default function AdminOrders() {
       await updateOrderStatus(orderId, nextStatus)
       setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o)))
       toast.success('تم تحديث حالة الطلب')
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  function shippingDraftFor(order) {
+    return (
+      shippingDraft[order.id] ?? {
+        courierName: order.courier_name ?? '',
+        trackingNumber: order.tracking_number ?? '',
+      }
+    )
+  }
+
+  function updateShippingDraft(order, patch) {
+    setShippingDraft((prev) => ({
+      ...prev,
+      [order.id]: { ...shippingDraftFor(order), ...patch },
+    }))
+  }
+
+  async function handleSaveShipping(order) {
+    const draft = shippingDraftFor(order)
+    setBusyId(order.id)
+    try {
+      await updateOrderShipping(order.id, draft)
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === order.id
+            ? {
+                ...o,
+                courier_name: draft.courierName.trim() || null,
+                tracking_number: draft.trackingNumber.trim() || null,
+              }
+            : o,
+        ),
+      )
+      setShippingDraft((prev) => {
+        const next = { ...prev }
+        delete next[order.id]
+        return next
+      })
+      toast.success('تم حفظ بيانات الشحن')
     } catch (err) {
       toast.error(err.message)
     } finally {
@@ -256,8 +305,58 @@ export default function AdminOrders() {
 
                     <div>
                       <p className="mb-1 text-xs font-medium text-[var(--color-text-muted)]">عنوان الشحن</p>
-                      <p className="text-sm">{order.address} — {order.city}</p>
+                      <p className="text-sm">{order.address}</p>
+                      <p className="text-xs text-[var(--color-text-muted)]">
+                        {[order.city, order.governorate].filter(Boolean).join('، ')}
+                      </p>
                     </div>
+
+                    <div>
+                      <p className="mb-1.5 text-xs font-medium text-[var(--color-text-muted)]">
+                        بيانات الشحن — بتظهر للعميل في صفحة تتبّع الطلب
+                      </p>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <input
+                          value={shippingDraftFor(order).courierName}
+                          onChange={(e) => updateShippingDraft(order, { courierName: e.target.value })}
+                          placeholder="شركة التوصيل"
+                          aria-label="شركة التوصيل"
+                          className="h-9 w-full rounded-[3px] border border-[var(--color-border)] bg-transparent px-2.5 text-sm outline-none focus-visible:border-[var(--color-secondary)]"
+                        />
+                        <input
+                          dir="ltr"
+                          value={shippingDraftFor(order).trackingNumber}
+                          onChange={(e) => updateShippingDraft(order, { trackingNumber: e.target.value })}
+                          placeholder="رقم البوليصة"
+                          aria-label="رقم البوليصة"
+                          className="h-9 w-full rounded-[3px] border border-[var(--color-border)] bg-transparent px-2.5 text-sm outline-none focus-visible:border-[var(--color-secondary)]"
+                        />
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-2"
+                        isLoading={busyId === order.id}
+                        onClick={() => handleSaveShipping(order)}
+                      >
+                        حفظ بيانات الشحن
+                      </Button>
+                    </div>
+
+                    {order.order_status_history?.length > 0 && (
+                      <div>
+                        <p className="mb-1 text-xs font-medium text-[var(--color-text-muted)]">سجل الحالة</p>
+                        <ul className="space-y-1 text-xs text-[var(--color-text-muted)]">
+                          {[...order.order_status_history]
+                            .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+                            .map((entry, index) => (
+                              <li key={`${entry.status}-${index}`}>
+                                {ORDER_STATUSES[entry.status]?.label ?? entry.status} — {formatDateTime(entry.created_at)}
+                              </li>
+                            ))}
+                        </ul>
+                      </div>
+                    )}
 
                     {order.notes && (
                       <div>
