@@ -23,7 +23,7 @@ export default function Hero() {
   return (
     <section className="relative isolate overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-surface)]">
       {/* الخلفية: الصورة + التدرّج الكريمي */}
-      <div className="absolute inset-y-0 left-0 w-full lg:w-[74%]" aria-hidden="true">
+      <div className="absolute inset-y-0 left-0 w-full lg:w-[68%]" aria-hidden="true">
         <picture>
           <source type="image/avif" media="(max-width: 639px)" srcSet="/hero/hero-phone-480.avif 480w, /hero/hero-phone-780.avif 780w" sizes="100vw" />
           <source type="image/avif" media="(min-width: 640px)" srcSet="/hero/hero-desktop-1200.avif 1200w, /hero/hero-desktop-1600.avif 1600w" sizes="100vw" />
@@ -44,19 +44,23 @@ export default function Hero() {
         <div className="absolute inset-0 bg-[linear-gradient(to_top,#f8f5ef_0%,#f8f5ef_32%,rgba(248,245,239,0.9)_56%,rgba(248,245,239,0.45)_76%,rgba(248,245,239,0)_96%)] lg:hidden" />
 
         {/* ديسكتوب: التدرّج من اليمين (ناحية النص) للشمال */}
-        <div className="absolute inset-0 hidden bg-[linear-gradient(to_left,rgba(248,245,239,0.99)_0%,rgba(248,245,239,0.96)_24%,rgba(248,245,239,0.72)_40%,rgba(248,245,239,0.18)_58%,rgba(248,245,239,0)_78%)] lg:block" />
+        <div className="absolute inset-0 hidden bg-[linear-gradient(to_left,rgba(248,245,239,0.99)_0%,rgba(248,245,239,0.96)_24%,rgba(248,245,239,0.82)_42%,rgba(248,245,239,0.3)_60%,rgba(248,245,239,0)_78%)] lg:block" />
       </div>
 
       <Container className="relative flex min-h-[86svh] items-end pb-12 pt-32 lg:min-h-[78vh] lg:items-center lg:py-24">
-        <div className="flex max-w-[30rem] flex-col items-start lg:max-w-[47rem]">
+        <div className="flex max-w-[30rem] flex-col items-start lg:max-w-[42rem]">
           <span className="mb-5 inline-flex items-center rounded-full border border-[var(--color-text)]/25 bg-white/45 px-4 py-1 text-[11px] font-medium tracking-[0.2em] text-[var(--color-text)]/80 backdrop-blur-sm sm:mb-6">
             جديد
           </span>
 
-          <h1 className="font-[var(--font-heading)] text-[clamp(2.5rem,8.5vw,4.75rem)] lg:text-[clamp(3rem,6.4vw,4.75rem)] font-bold leading-[0.95] tracking-tight">
-            <span className="block">{firstLine}</span>
+          <h1 className="font-[var(--font-heading)] font-bold leading-[0.95] tracking-tight">
+            <span className="block text-[clamp(2.5rem,8.5vw,4.75rem)] lg:text-[clamp(3rem,6.2vw,4.75rem)]">
+              {firstLine}
+            </span>
             {secondLine && (
-              <span className="mt-1 block text-[var(--color-text)]/40">{secondLine}</span>
+              <span className="mt-2 block text-[clamp(1.5rem,4.6vw,2.75rem)] text-[var(--color-text)]/40 lg:mt-3">
+                {secondLine}
+              </span>
             )}
           </h1>
 
