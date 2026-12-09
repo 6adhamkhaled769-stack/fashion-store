@@ -284,6 +284,7 @@ export default function ProductDetails() {
                       <SizeGuide
                         whatsappDigits={whatsappDigits}
                         isBottoms={product.categorySlug === 'trousers'}
+                        isMen={product.categorySlug === 'men'}
                       />
                     </div>
                   )}
