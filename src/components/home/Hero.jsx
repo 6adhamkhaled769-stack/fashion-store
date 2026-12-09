@@ -44,11 +44,11 @@ export default function Hero() {
         <div className="absolute inset-0 bg-[linear-gradient(to_top,#f8f5ef_0%,#f8f5ef_32%,rgba(248,245,239,0.9)_56%,rgba(248,245,239,0.45)_76%,rgba(248,245,239,0)_96%)] lg:hidden" />
 
         {/* ديسكتوب: التدرّج من اليمين (ناحية النص) للشمال */}
-        <div className="absolute inset-0 hidden bg-[linear-gradient(to_left,rgba(248,245,239,0.99)_0%,rgba(248,245,239,0.96)_24%,rgba(248,245,239,0.82)_42%,rgba(248,245,239,0.3)_60%,rgba(248,245,239,0)_78%)] lg:block" />
+        <div className="absolute inset-0 hidden bg-[linear-gradient(to_left,rgba(248,245,239,0.99)_0%,rgba(248,245,239,0.96)_24%,rgba(248,245,239,0.86)_45%,rgba(248,245,239,0.3)_60%,rgba(248,245,239,0)_78%)] lg:block" />
       </div>
 
       <Container className="relative flex min-h-[86svh] items-end pb-12 pt-32 lg:min-h-[78vh] lg:items-center lg:py-24">
-        <div className="flex max-w-[30rem] flex-col items-start lg:max-w-[42rem]">
+        <div className="flex max-w-[30rem] flex-col items-start lg:max-w-[46rem]">
           <span className="mb-5 inline-flex items-center rounded-full border border-[var(--color-text)]/25 bg-white/45 px-4 py-1 text-[11px] font-medium tracking-[0.2em] text-[var(--color-text)]/80 backdrop-blur-sm sm:mb-6">
             جديد
           </span>
