@@ -8,8 +8,8 @@ import { useStoreConfig } from '@/context/StoreConfigContext'
  * 85% من طول الشاشة على الديسكتوب و60% على الموبايل، والنص الكبير فوق
  * الناحية الغامقة (يمين الشاشة في RTL)، وفوقه زرارين pill.
  *
- * الصورة: Pexels — Vladislav Murashko
- * https://www.pexels.com/photo/6033023/
+ * الصورة: Pexels — Badita Vasile
+ * https://www.pexels.com/photo/30130736/
  * رخصة Pexels: استخدام تجاري مسموح، والإسناد مش إلزامي (مسجّل في CREDITS.md).
  * الصورة محفوظة عندنا في /hero بدل hotlink.
  *
