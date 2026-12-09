@@ -71,6 +71,8 @@ export default function ProductDetails() {
   }, [slug, retryKey])
 
   async function handleAddToCart() {
+    // المنتجات التجريبية مالهاش طلب: مفيش أوردر بيتعمل لحاجة مش موجودة
+    if (product.isDemo) return
     if (product.sizes?.length && !selectedSize) {
       toast.error('من فضلك اختاروا المقاس أولًا')
       return
@@ -180,12 +182,12 @@ export default function ProductDetails() {
           </div>
           <Button
             size="md"
-            disabled={!product.inStock}
+            disabled={!product.inStock || product.isDemo}
             isLoading={isAdding}
             onClick={handleAddToCart}
             className="shrink-0"
           >
-            {product.inStock ? 'أضيفوا للسلة' : 'نفدت الكمية'}
+            {product.isDemo ? 'قريبًا' : product.inStock ? 'أضيفوا للسلة' : 'نفدت الكمية'}
           </Button>
         </div>
       </div>
@@ -234,9 +236,12 @@ export default function ProductDetails() {
 
           <div className="w-full">
             <p className="text-xs text-[var(--color-text-muted)]">{product.category}</p>
-            <h1 className="mt-1 font-[var(--font-heading)] text-2xl font-semibold sm:text-3xl">
-              {product.name}
-            </h1>
+            <div className="mt-1 flex flex-wrap items-center gap-2.5">
+              <h1 className="font-[var(--font-heading)] text-2xl font-semibold sm:text-3xl">
+                {product.name}
+              </h1>
+              {product.isDemo && <Badge tone="muted">تجريبي</Badge>}
+            </div>
 
             <div className="mt-4 flex items-center gap-2.5">
               <span className="tnum text-xl font-semibold">{formatPrice(product.price, currency)}</span>
@@ -248,15 +253,21 @@ export default function ProductDetails() {
               {discountPercent && <Badge tone="accent">خصم {discountPercent}٪</Badge>}
             </div>
 
-            <p
-              className={
-                product.inStock
-                  ? 'mt-2 text-sm font-medium text-[var(--color-success)]'
-                  : 'mt-2 text-sm font-medium text-[var(--color-danger)]'
-              }
-            >
-              {product.inStock ? `متوفر (${product.stockCount} قطعة متبقية)` : 'نفدت الكمية'}
-            </p>
+            {product.isDemo ? (
+              <p className="mt-2 text-sm font-medium text-[var(--color-text-muted)]">
+                قطعة تجريبية للعرض — مش متاحة للطلب دلوقتي
+              </p>
+            ) : (
+              <p
+                className={
+                  product.inStock
+                    ? 'mt-2 text-sm font-medium text-[var(--color-success)]'
+                    : 'mt-2 text-sm font-medium text-[var(--color-danger)]'
+                }
+              >
+                {product.inStock ? `متوفر (${product.stockCount} قطعة متبقية)` : 'نفدت الكمية'}
+              </p>
+            )}
 
             <p className="mt-5 text-sm leading-relaxed text-[var(--color-text-muted)]">
               {product.description}
@@ -265,7 +276,7 @@ export default function ProductDetails() {
             <div className="mt-6 space-y-5">
               <ColorSwatches colors={product.colors} selected={selectedColor} onSelect={setSelectedColor} />
               <SizeSelector sizes={product.sizes} selected={selectedSize} onSelect={setSelectedSize} />
-              {product.inStock && (
+              {product.inStock && !product.isDemo && (
                 <QuantitySelector value={quantity} onChange={setQuantity} max={product.stockCount} />
               )}
             </div>
@@ -274,13 +285,13 @@ export default function ProductDetails() {
               <Button
                 variant="primary"
                 size="lg"
-                disabled={!product.inStock}
+                disabled={!product.inStock || product.isDemo}
                 isLoading={isAdding}
                 onClick={handleAddToCart}
                 className="flex-1"
               >
                 <ShoppingBag className="size-4" strokeWidth={1.8} />
-                {product.inStock ? 'الإضافة للسلة' : 'نفدت الكمية'}
+                {product.isDemo ? 'قريبًا' : product.inStock ? 'الإضافة للسلة' : 'نفدت الكمية'}
               </Button>
               <Button
                 variant="outline"

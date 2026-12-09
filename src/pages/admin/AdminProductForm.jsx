@@ -24,6 +24,7 @@ const EMPTY_FORM = {
   isFeatured: false,
   isNew: false,
   isActive: true,
+  isDemo: false,
 }
 
 /**
@@ -74,6 +75,7 @@ export default function AdminProductForm() {
           isFeatured: data.is_featured,
           isNew: data.is_new,
           isActive: data.is_active,
+          isDemo: Boolean(data.is_demo),
         })
         setSlugEdited(true)
         setVariants(
@@ -144,6 +146,7 @@ export default function AdminProductForm() {
           is_featured: form.isFeatured,
           is_new: form.isNew,
           is_active: form.isActive,
+          is_demo: form.isDemo,
         },
         variants,
       })
@@ -277,6 +280,10 @@ export default function AdminProductForm() {
           <label className="flex items-center gap-2.5 text-sm">
             <Toggle checked={form.isNew} onChange={(v) => updateField('isNew', v)} label="جديد" />
             وسم "جديد"
+          </label>
+          <label className="flex items-center gap-2.5 text-sm">
+            <Toggle checked={form.isDemo} onChange={(v) => updateField('isDemo', v)} label="تجريبي" />
+            منتج تجريبي (بيظهر بوسم "تجريبي" ومينفعش يتطلب)
           </label>
         </div>
 

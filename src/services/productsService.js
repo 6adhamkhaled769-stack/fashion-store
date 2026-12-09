@@ -12,14 +12,14 @@ import { supabase } from '@/lib/supabaseClient'
  */
 
 const CARD_SELECT = `
-  id, slug, name, price, old_price, is_new, is_featured, is_best_seller, created_at,
+  id, slug, name, price, old_price, is_new, is_featured, is_best_seller, is_demo, created_at,
   category:categories ( name, slug ),
   product_images ( url, sort_order ),
   product_variants ( stock )
 `
 
 const DETAIL_SELECT = `
-  id, slug, name, description, price, old_price, is_new, created_at,
+  id, slug, name, description, price, old_price, is_new, is_demo, created_at,
   category:categories ( name, slug ),
   product_images ( url, sort_order, color_name ),
   product_variants ( id, size, color_name, color_hex, stock )
@@ -51,6 +51,7 @@ function mapRowToCardProduct(row) {
     isNew: row.is_new,
     isFeatured: row.is_featured,
     isBestSeller: row.is_best_seller,
+    isDemo: Boolean(row.is_demo),
     inStock: totalStock(row.product_variants) > 0,
     createdAt: row.created_at,
   }
@@ -95,6 +96,7 @@ function mapRowToDetailProduct(row) {
     images: images.length ? images : [null],
     imagesByColor,
     description: row.description ?? '',
+    isDemo: Boolean(row.is_demo),
     colors: [...colorsMap.values()],
     sizes,
     // القائمة الخام — تُستخدَم لتحديد variantId الدقيق (مقاس+لون

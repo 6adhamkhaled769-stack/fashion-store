@@ -20,11 +20,13 @@ export default function ProductCard({ product }) {
   const { isInWishlist, toggleItem } = useWishlist()
   const { addItem } = useCart()
   const navigate = useNavigate()
-  const { id, slug, name, category, price, oldPrice, image, isNew, inStock } = product
+  const { id, slug, name, category, price, oldPrice, image, isNew, inStock, isDemo } = product
   const inWishlist = isInWishlist(id)
   const needsSize = Boolean(product.sizes?.length)
 
   function handleQuickAdd(e) {
+    // المنتجات التجريبية مش للبيع: الضغط بيفتح صفحة المنتج بس
+    if (isDemo) return
     e.preventDefault()
     e.stopPropagation()
     if (needsSize || !inStock) {
@@ -67,6 +69,7 @@ export default function ProductCard({ product }) {
         {/* Badges */}
         <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
           <div className="flex flex-col gap-1.5">
+            {isDemo && <Badge tone="muted">تجريبي</Badge>}
             {isNew && <Badge tone="dark">جديد</Badge>}
             {discountPercent && <Badge tone="accent">خصم {discountPercent}٪</Badge>}
           </div>
@@ -91,10 +94,10 @@ export default function ProductCard({ product }) {
           className="absolute inset-x-3 bottom-3 flex items-center justify-center gap-1.5 rounded-[3px] bg-[var(--color-bg)]/95 px-3 py-2.5 text-xs font-semibold text-[var(--color-text)] backdrop-blur transition-all duration-200 md:translate-y-1 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100"
         >
           <ShoppingBag className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
-          {!inStock ? 'نفدت الكمية' : needsSize ? 'اختاروا المقاس' : 'أضيفوا للسلة'}
+          {isDemo ? 'قريبًا' : !inStock ? 'نفدت الكمية' : needsSize ? 'اختاروا المقاس' : 'أضيفوا للسلة'}
         </button>
 
-        {!inStock && (
+        {!inStock && !isDemo && (
           <div className="absolute inset-0 flex items-center justify-center bg-[var(--color-bg)]/70">
             <span className="rounded-[3px] bg-[var(--color-text)] px-3 py-1.5 text-xs font-medium text-[var(--color-bg)]">
               نفدت الكمية
