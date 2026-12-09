@@ -21,7 +21,7 @@ const CARD_SELECT = `
 const DETAIL_SELECT = `
   id, slug, name, description, price, old_price, is_new, created_at,
   category:categories ( name, slug ),
-  product_images ( url, sort_order ),
+  product_images ( url, sort_order, color_name ),
   product_variants ( id, size, color_name, color_hex, stock )
 `
 
@@ -58,7 +58,19 @@ function mapRowToCardProduct(row) {
 
 /** يحوّل صف Supabase الكامل إلى شكل صفحة تفاصيل المنتج. */
 function mapRowToDetailProduct(row) {
-  const images = sortedImages(row.product_images).map((i) => i.url)
+  const imageRows = sortedImages(row.product_images)
+  const images = imageRows.map((i) => i.url)
+
+  // صور كل لون: مفتاحها اسم اللون (حروف صغيرة، من غير مسافات زايدة).
+  // الصور اللي من غير لون مش بتدخل هنا — دي بتظهر مع كل الألوان في
+  // صفحة المنتج. مفيش أي استنتاج للون من الرابط أو اسم الملف.
+  const imagesByColor = {}
+  imageRows.forEach((img) => {
+    const key = (img.color_name ?? '').trim().toLowerCase()
+    if (!key) return
+    if (!imagesByColor[key]) imagesByColor[key] = []
+    imagesByColor[key].push(img.url)
+  })
   const variants = row.product_variants ?? []
   const sizes = [...new Set(variants.map((v) => v.size).filter(Boolean))]
 
@@ -81,6 +93,7 @@ function mapRowToDetailProduct(row) {
     oldPrice: row.old_price ? Number(row.old_price) : null,
     isNew: row.is_new,
     images: images.length ? images : [null],
+    imagesByColor,
     description: row.description ?? '',
     colors: [...colorsMap.values()],
     sizes,

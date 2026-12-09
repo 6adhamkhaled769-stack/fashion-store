@@ -152,6 +152,19 @@ export default function ProductDetails() {
     )
   }
 
+  // صور المعرض حسب اللون المختار: صور اللون بتيجي الأول، وبعدها باقي
+  // صور المنتج (اللي من غير لون). لو اللون مالوش صور مربوطة، المعرض
+  // بيفضل زي ما هو. الاختيار ده بيتمدّد على color_name المضبوط من
+  // لوحة التحكم بس — مفيش تخمين من اسم الملف أو شكل الصورة.
+  const galleryImages = (() => {
+    const all = product.images ?? []
+    const key = selectedColor?.name?.trim().toLowerCase()
+    if (!key) return all
+    const tagged = product.imagesByColor?.[key] ?? []
+    if (!tagged.length) return all
+    return [...tagged, ...all.filter((url) => !tagged.includes(url))]
+  })()
+
   const discountPercent =
     product.oldPrice && product.oldPrice > product.price
       ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
@@ -213,7 +226,11 @@ export default function ProductDetails() {
         </nav>
 
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
-          <ImageGallery images={product.images} alt={product.name} />
+          <ImageGallery
+            key={selectedColor?.name ?? 'all-colours'}
+            images={galleryImages}
+            alt={product.name}
+          />
 
           <div className="w-full">
             <p className="text-xs text-[var(--color-text-muted)]">{product.category}</p>

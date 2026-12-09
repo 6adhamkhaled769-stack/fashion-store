@@ -8,7 +8,7 @@ const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export async function getProductImages(productId) {
   const { data, error } = await supabase
     .from('product_images')
-    .select('id, url, sort_order')
+    .select('id, url, sort_order, color_name')
     .eq('product_id', productId)
     .order('sort_order')
 
@@ -55,7 +55,7 @@ export async function uploadAndAttachImage(productId, file, sortOrder) {
   const { data, error: insertError } = await supabase
     .from('product_images')
     .insert({ product_id: productId, url: publicUrlData.publicUrl, sort_order: sortOrder })
-    .select('id, url, sort_order')
+    .select('id, url, sort_order, color_name')
     .single()
 
   if (insertError) {
@@ -83,4 +83,25 @@ export async function reorderImages(images) {
       supabase.from('product_images').update({ sort_order: index }).eq('id', img.id)
     )
   )
+}
+
+/**
+ * setImageColor — يربط صورة بلون من ألوان المنتج (نفس اسم اللون
+ * المستخدم في product_variants.color_name)، أو يفضّي الربط لو
+ * colorName فاضي. الصورة بلا لون بتظهر مع كل الألوان.
+ *
+ * مفيش أي استنتاج للّون من اسم الملف أو الرابط: اللون بيتحدّد
+ * يدويًا من لوحة التحكم بس.
+ */
+export async function setImageColor(imageId, colorName) {
+  const value = colorName?.trim() ? colorName.trim() : null
+  const { data, error } = await supabase
+    .from('product_images')
+    .update({ color_name: value })
+    .eq('id', imageId)
+    .select('id, url, sort_order, color_name')
+    .single()
+
+  if (error) throw new Error('تعذّر حفظ لون الصورة')
+  return data
 }

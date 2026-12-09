@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -94,6 +94,17 @@ export default function AdminProductForm() {
       cancelled = true
     }
   }, [id, isEditMode])
+
+  // ألوان المنتج بتيجي من صفوف المتغيّرات، وهي اللي بتُعرض كخيارات
+  // لربط كل صورة بلونها في محرّر الصور (بدون أي تخمين).
+  const colorOptions = useMemo(() => {
+    const seen = new Map()
+    variants.forEach((v) => {
+      const name = (v.colorName ?? '').trim()
+      if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name)
+    })
+    return [...seen.values()]
+  }, [variants])
 
   function updateField(field, value) {
     setForm((prev) => {
@@ -242,7 +253,7 @@ export default function AdminProductForm() {
         </div>
 
         {isEditMode ? (
-          <ImagesEditor productId={id} images={images} onChange={setImages} />
+          <ImagesEditor productId={id} images={images} onChange={setImages} colors={colorOptions} />
         ) : (
           <p className="rounded-[var(--radius-sm)] border border-dashed border-[var(--color-border)] p-4 text-center text-xs text-[var(--color-text-muted)]">
             احفظي بيانات المنتج الأساسية أولًا، وبعدها هتقدري تضيفي الصور.
