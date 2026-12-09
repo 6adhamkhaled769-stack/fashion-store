@@ -178,6 +178,8 @@ export default function AdminOrders() {
         <div className="space-y-3">
           {orders.map((order) => {
             const isExpanded = expandedId === order.id
+            // الطلبات اللي عليها كود خصم بنفصّل لها الحساب: منتجات + شحن − خصم = الإجمالي
+            const hasCouponDiscount = Number(order.discount_amount) > 0 || Boolean(order.coupon_code)
             return (
               <div key={order.id} className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)]">
                 <button
@@ -331,12 +333,37 @@ export default function AdminOrders() {
                       </div>
                     )}
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3 text-sm">
-                      <span className="text-[var(--color-text-muted)]">
-                        {order.email && <>{order.email} — </>}
-                        الدفع: {paymentMethodLabel(order.payment_method)}
-                      </span>
-                      <span className="font-semibold">الإجمالي: {formatPrice(order.total, currency)}</span>
+                    <div className="border-t border-[var(--color-border)] pt-3 text-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[var(--color-text-muted)]">
+                          {order.email && <>{order.email} — </>}
+                          الدفع: {paymentMethodLabel(order.payment_method)}
+                        </span>
+                        {!hasCouponDiscount && (
+                          <span className="font-semibold">الإجمالي: {formatPrice(order.total, currency)}</span>
+                        )}
+                      </div>
+
+                      {hasCouponDiscount && (
+                        <div className="mt-2.5 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[var(--color-text-muted)]">المجموع الفرعي</span>
+                            <span>{formatPrice(order.subtotal, currency)}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[var(--color-text-muted)]">الشحن</span>
+                            <span>{formatPrice(order.shipping_fee ?? 0, currency)}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 text-[var(--color-success)]">
+                            <span>خصم{order.coupon_code ? ` (${order.coupon_code})` : ''}</span>
+                            <span>- {formatPrice(order.discount_amount, currency)}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 border-t border-[var(--color-border)] pt-1.5 font-semibold">
+                            <span>الإجمالي</span>
+                            <span>{formatPrice(order.total, currency)}</span>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
