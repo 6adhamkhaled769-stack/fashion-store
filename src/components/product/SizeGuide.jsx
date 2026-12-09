@@ -24,6 +24,16 @@ const BOTTOMS = [
   { size: 'XXL', waist: '84 – 90', hip: '108 – 114', length: '104' },
 ]
 
+// الأرقام والنطاقات بتتعرض من الشمال لليمين (LTR) مع عزل bidi،
+// عشان الشرطة في "84 – 88" متقلبش الترتيب جوه نص عربي.
+function NumRange({ children }) {
+  return (
+    <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+      {children}
+    </span>
+  )
+}
+
 export default function SizeGuide({ whatsappDigits, isBottoms = false }) {
   const [isOpen, setIsOpen] = useState(false)
   const rows = isBottoms ? BOTTOMS : TOPS
@@ -92,15 +102,15 @@ export default function SizeGuide({ whatsappDigits, isBottoms = false }) {
                       <td className="border-b border-[var(--color-border)] p-2 font-medium">{r.size}</td>
                       {isBottoms ? (
                         <>
-                          <td className="border-b border-[var(--color-border)] p-2">{r.waist}</td>
-                          <td className="border-b border-[var(--color-border)] p-2">{r.hip}</td>
-                          <td className="border-b border-[var(--color-border)] p-2">{r.length}</td>
+                          <td className="border-b border-[var(--color-border)] p-2"><NumRange>{r.waist}</NumRange></td>
+                          <td className="border-b border-[var(--color-border)] p-2"><NumRange>{r.hip}</NumRange></td>
+                          <td className="border-b border-[var(--color-border)] p-2"><NumRange>{r.length}</NumRange></td>
                         </>
                       ) : (
                         <>
-                          <td className="border-b border-[var(--color-border)] p-2">{r.bust}</td>
-                          <td className="border-b border-[var(--color-border)] p-2">{r.waist}</td>
-                          <td className="border-b border-[var(--color-border)] p-2">{r.hip}</td>
+                          <td className="border-b border-[var(--color-border)] p-2"><NumRange>{r.bust}</NumRange></td>
+                          <td className="border-b border-[var(--color-border)] p-2"><NumRange>{r.waist}</NumRange></td>
+                          <td className="border-b border-[var(--color-border)] p-2"><NumRange>{r.hip}</NumRange></td>
                         </>
                       )}
                     </tr>
