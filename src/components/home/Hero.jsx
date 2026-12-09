@@ -8,16 +8,14 @@ import { useStoreConfig } from '@/context/StoreConfigContext'
  * 85% من طول الشاشة على الديسكتوب و60% على الموبايل، والنص الكبير فوق
  * الناحية الغامقة (يمين الشاشة في RTL)، وفوقه زرارين pill.
  *
- * الصورة: Pexels #12268081 — Victor Manuel Martínez García
- * https://www.pexels.com/photo/12268081/
- * رخصة Pexels: استخدام تجاري مسموح، والإسناد مش إلزامي (مسجّل في CREDITS.md).
+ * الصورة: Unsplash — SAJAD FI (@sajadfi)
+ * https://unsplash.com/photos/man-standing-in-front-of-white-fogs-GMcTvkKlr-I
+ * رخصة Unsplash: استخدام تجاري مسموح، والإسناد مش إلزامي (مسجّل في CREDITS.md).
  * الصورة محفوظة عندنا في /hero بدل hotlink.
  *
  * التاجلاين بييجي من store_settings، فتبديله بيحصل من صفحة الإعدادات
  * من غير أي تعديل كود. عرض العمود محدود عشان يتكسر سطرين طبيعيين عند "…".
  */
-const SUBLINE = 'قطع شتوية مختارة بعناية'
-
 export default function Hero() {
   const { tagline } = useStoreConfig()
 
@@ -47,8 +45,6 @@ export default function Hero() {
           <h1 className="font-[var(--font-heading)] text-[2.25rem] font-bold leading-[1.05] sm:text-5xl lg:text-6xl xl:text-[5.5rem]">
             {tagline}
           </h1>
-
-          <p className="mt-6 text-base leading-relaxed text-white/80 sm:text-lg">{SUBLINE}</p>
 
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <Button
