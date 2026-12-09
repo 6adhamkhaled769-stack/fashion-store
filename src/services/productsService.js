@@ -463,3 +463,25 @@ export async function getActivePromoCoupon() {
   }
   return data
 }
+
+/**
+ * findCouponByCode — كوبون نشط بالكود، للتحقق المبدئي في صفحة الدفع
+ * (معاينة الخصم قبل الطلب). التحقق النهائي وحساب الخصم بيحصلوا في
+ * قاعدة البيانات وقت إنشاء الطلب، فالتعديل في المتصفح ميفيدش.
+ */
+export async function findCouponByCode(code) {
+  const clean = (code ?? '').trim().toUpperCase()
+  if (!clean) return null
+
+  const { data, error } = await supabase
+    .from('coupons')
+    .select('code, type, value, min_order_amount, usage_limit, times_used, expires_at, is_active')
+    .eq('code', clean)
+    .maybeSingle()
+
+  if (error || !data) return null
+  if (!data.is_active) return null
+  if (data.expires_at && new Date(data.expires_at) < new Date()) return null
+  if (data.usage_limit != null && (data.times_used ?? 0) >= data.usage_limit) return null
+  return data
+}

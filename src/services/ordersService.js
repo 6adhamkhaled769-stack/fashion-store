@@ -45,7 +45,7 @@ export async function getOrdersForUser(userId) {
  * لكل هذا، لا حاجة لإرسال userId أو subtotal/shippingFee/total من
  * هنا أصلًا — القاعدة تتولّى كل ذلك بشكل صحيح ومضمون.
  */
-export async function createOrder({ customer, items, paymentMethod = 'cod', transferReference, transferReceiptPath }) {
+export async function createOrder({ customer, items, paymentMethod = 'cod', transferReference, transferReceiptPath, couponCode }) {
   const payload = {
     customer_name: customer.name,
     phone: customer.phone,
@@ -64,6 +64,10 @@ export async function createOrder({ customer, items, paymentMethod = 'cod', tran
       quantity: item.quantity,
     })),
   }
+
+  // كود الخصم: الموقع بيبعت الكود بس، والقاعدة هي اللي بتتحقق منه
+  // وبتحدّد قيمة الخصم (منعًا لأي تلاعب في المبلغ من المتصفح).
+  if (couponCode?.trim()) payload.coupon_code = couponCode.trim().toUpperCase()
 
   // بيانات التحويل (محفظة إلكترونية / إنستا باي) — تُرسَل فقط مع طرق
   // التحويل، والتحقق الإلزامي منها في قاعدة البيانات (create_order):
