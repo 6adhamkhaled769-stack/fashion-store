@@ -72,7 +72,22 @@ export default function AdminOrders() {
     setBusyId(orderId)
     try {
       await updateOrderStatus(orderId, nextStatus)
-      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o)))
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                status: nextStatus,
+                // السجل بيتكتب في قاعدة البيانات بـ trigger — بنضيفه هنا
+                // كمان عشان اللوحة تفضل صح من غير ما نعيد تحميل القائمة
+                order_status_history: [
+                  ...(o.order_status_history ?? []),
+                  { status: nextStatus, created_at: new Date().toISOString() },
+                ],
+              }
+            : o,
+        ),
+      )
       toast.success('تم تحديث حالة الطلب')
     } catch (err) {
       toast.error(err.message)

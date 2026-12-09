@@ -136,7 +136,8 @@ export default function TrackOrder() {
   return (
     <div className="py-8 sm:py-12">
       <Seo title="تتبّع طلبك" />
-      <Container className="max-w-3xl">
+      <Container>
+        <div className="mx-auto w-full max-w-3xl">
         <h1 className="font-[var(--font-heading)] text-2xl font-semibold sm:text-3xl">تتبّع طلبك</h1>
         <p className="mt-2 text-sm text-[var(--color-text-muted)]">
           اكتبوا رقم الطلب ورقم التليفون اللي طلبتم بيه، وهتشوفوا الطلب وصل لفين.
@@ -230,6 +231,7 @@ export default function TrackOrder() {
             </p>
           </div>
         )}
+        </div>
       </Container>
     </div>
   )
@@ -300,16 +302,14 @@ function OrderTracking({ data, currency, whatsapp, onReset }) {
                   )}
                 </span>
 
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <p className={cn('text-sm', done ? 'font-medium' : 'text-[var(--color-text-muted)]')}>
-                    {step.label}
+                <p className={cn('text-sm', done ? 'font-medium' : 'text-[var(--color-text-muted)]')}>
+                  {step.label}
+                </p>
+                {reachedAt && (
+                  <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+                    {formatShortDateTime(reachedAt)}
                   </p>
-                  {reachedAt && (
-                    <span className="text-xs text-[var(--color-text-muted)]">
-                      {formatShortDateTime(reachedAt)}
-                    </span>
-                  )}
-                </div>
+                )}
 
                 {isCurrent && (
                   <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
@@ -325,14 +325,12 @@ function OrderTracking({ data, currency, whatsapp, onReset }) {
               <span className="absolute -start-[35px] top-0.5 flex size-5 items-center justify-center rounded-full border border-[var(--color-danger)] bg-[var(--color-danger)] text-white">
                 <AlertCircle className="size-3" strokeWidth={2.4} />
               </span>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <p className="text-sm font-medium text-[var(--color-danger)]">الطلب اتلغى</p>
-                {times.cancelled && (
-                  <span className="text-xs text-[var(--color-text-muted)]">
-                    {formatShortDateTime(times.cancelled)}
-                  </span>
-                )}
-              </div>
+              <p className="text-sm font-medium text-[var(--color-danger)]">الطلب اتلغى</p>
+              {times.cancelled && (
+                <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+                  {formatShortDateTime(times.cancelled)}
+                </p>
+              )}
             </li>
           )}
         </ol>
@@ -347,10 +345,10 @@ function OrderTracking({ data, currency, whatsapp, onReset }) {
         {!isFinished && (order.courier_name || order.tracking_number) && (
           <div className="mt-4 rounded-[3px] bg-[var(--color-surface)] p-3 text-sm">
             <p className="text-xs text-[var(--color-text-muted)]">بيانات الشحن</p>
-            <p className="mt-1 font-medium">
-              {order.courier_name || 'شركة التوصيل'}
+            <p className="mt-1 flex flex-wrap items-center gap-2 font-medium">
+              <span>{order.courier_name || 'شركة التوصيل'}</span>
               {order.tracking_number && (
-                <span dir="ltr" className="ms-2 font-normal text-[var(--color-text-muted)]">
+                <span dir="ltr" className="font-normal text-[var(--color-text-muted)]">
                   {order.tracking_number}
                 </span>
               )}
