@@ -20,11 +20,11 @@ export default function Hero() {
   const { tagline } = useStoreConfig()
 
   return (
-    <section className="relative isolate flex min-h-[60vh] items-end overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-primary)] lg:min-h-[85vh] lg:items-center">
+    <section className="relative isolate flex min-h-[60vh] items-end overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-surface)] lg:min-h-[85vh] lg:items-center">
       <picture>
-        <source media="(max-width: 639px)" srcSet="/hero/hero-phone.jpg" />
+        <source media="(max-width: 639px)" srcSet="/hero/hero-light-phone.jpg" />
         <img
-          src="/hero/hero-desktop.jpg"
+          src="/hero/hero-light-desktop.jpg"
           alt=""
           aria-hidden="true"
           className="absolute inset-0 -z-20 size-full object-cover object-center"
@@ -32,13 +32,13 @@ export default function Hero() {
       </picture>
 
       <div
-        className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/65 to-black/35 lg:bg-gradient-to-l lg:from-black/90 lg:via-black/50 lg:to-transparent"
+        className="absolute inset-0 -z-10 bg-gradient-to-t from-white via-white/85 to-white/20 lg:bg-gradient-to-l lg:from-white lg:via-white/80 lg:to-transparent"
         aria-hidden="true"
       />
 
       <Container className="relative flex py-14 lg:py-0">
-        <div className="flex max-w-xl flex-col items-start text-white lg:max-w-3xl">
-          <span className="mb-6 inline-flex items-center rounded-full border border-white/40 px-4 py-1 text-xs tracking-widest text-white/90">
+        <div className="flex max-w-xl flex-col items-start text-[var(--color-text)] lg:max-w-3xl">
+          <span className="mb-6 inline-flex items-center rounded-full border border-[var(--color-primary)]/40 px-4 py-1 text-xs tracking-widest text-[var(--color-primary)]">
             جديد
           </span>
 
@@ -51,7 +51,7 @@ export default function Hero() {
               as={Link}
               to="/products"
               size="lg"
-              className="!rounded-full !bg-white !text-[var(--color-primary)] hover:!bg-white/90"
+              className="!rounded-full"
             >
               تسوّقوا المجموعة
             </Button>
@@ -60,7 +60,7 @@ export default function Hero() {
               to="/products?sort=newest"
               size="lg"
               variant="ghost"
-              className="!rounded-full !border !border-white/70 !text-white hover:!bg-white/10 hover:!text-white"
+              className="!rounded-full !border !border-[var(--color-text)]/30 !text-[var(--color-text)] hover:!bg-[var(--color-text)] hover:!text-white"
             >
               وصل حديثًا
             </Button>

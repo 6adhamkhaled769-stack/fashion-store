@@ -3,11 +3,11 @@ import { cn } from '@/utils/cn'
 
 const VARIANTS = {
   primary:
-    'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] border border-[var(--color-primary)] hover:bg-[#0e1813] hover:border-[#0e1813] active:bg-[#0a120e]',
+    'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] border border-[var(--color-primary)] hover:bg-[#9a5423] hover:border-[#9a5423] active:bg-[#8a4519]',
   secondary:
-    'bg-[var(--color-secondary)] text-[var(--color-secondary-foreground)] border border-[var(--color-secondary)] hover:bg-[#8a4519] hover:border-[#8a4519] active:bg-[#7a3d16]',
+    'bg-[var(--color-secondary)] text-[var(--color-secondary-foreground)] border border-[var(--color-secondary)] hover:bg-[#16241d] hover:border-[#16241d] active:bg-[#0e1813]',
   outline:
-    'bg-transparent text-[var(--color-text)] border border-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-primary-foreground)] active:bg-[#0a120e]',
+    'bg-transparent text-[var(--color-text)] border border-[var(--color-text)] hover:bg-[var(--color-text)] hover:text-white active:bg-[#0e1813]',
   ghost:
     'bg-transparent text-[var(--color-text)] border border-transparent hover:bg-[var(--color-surface)] active:bg-[var(--color-border)]',
   danger:

@@ -36,21 +36,21 @@ export default function Newsletter() {
   }
 
   return (
-    <section className="bg-[var(--color-primary)] py-16 sm:py-20">
+    <section className="border-y border-[var(--color-border)] bg-[var(--color-surface)] py-16 sm:py-20">
       <Container className="flex flex-col items-center text-center">
-        <div className="mb-5 inline-flex size-12 items-center justify-center rounded-full bg-[var(--color-primary-foreground)]/10">
-          <Mail className="size-5 text-[var(--color-primary-foreground)]" strokeWidth={1.6} />
+        <div className="mb-5 inline-flex size-12 items-center justify-center rounded-full bg-[var(--color-primary)]/10">
+          <Mail className="size-5 text-[var(--color-primary)]" strokeWidth={1.6} />
         </div>
 
-        <h2 className="font-[var(--font-heading)] text-2xl font-semibold text-[var(--color-primary-foreground)] sm:text-3xl">
+        <h2 className="font-[var(--font-heading)] text-2xl font-semibold text-[var(--color-text)] sm:text-3xl">
           كوني أول من يعرف
         </h2>
-        <p className="mt-2 max-w-md text-sm text-[var(--color-primary-foreground)]/75 sm:text-base">
+        <p className="mt-2 max-w-md text-sm text-[var(--color-text-muted)] sm:text-base">
           انضمي لقائمتنا البريدية لتصلك المجموعات الجديدة والعروض الحصرية قبل الجميع.
         </p>
 
         {subscribed ? (
-          <p className="mt-7 text-sm font-medium text-[var(--color-primary-foreground)]">
+          <p className="mt-7 text-sm font-medium text-[var(--color-text)]">
             تم الاشتراك بنجاح — شكرًا لانضمامك إلينا.
           </p>
         ) : (
@@ -64,9 +64,9 @@ export default function Newsletter() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="بريدكم الإلكتروني"
-              className="h-12 w-full min-w-0 rounded-[3px] border border-[var(--color-primary-foreground)]/25 bg-transparent px-4 text-sm text-[var(--color-primary-foreground)] outline-none placeholder:text-[var(--color-primary-foreground)]/50 focus-visible:border-[var(--color-primary-foreground)]/60"
+              className="h-12 w-full min-w-0 rounded-[3px] border border-[var(--color-border)] bg-white px-4 text-sm text-[var(--color-text)] outline-none placeholder:text-[var(--color-text-muted)]/70 focus-visible:border-[var(--color-primary)]"
             />
-            <Button type="submit" variant="secondary" size="lg" className="shrink-0" isLoading={isSending}>
+            <Button type="submit" variant="primary" size="lg" className="shrink-0" isLoading={isSending}>
               اشتراك
             </Button>
           </form>
