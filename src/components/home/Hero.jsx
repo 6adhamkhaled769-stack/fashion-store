@@ -27,12 +27,12 @@ export default function Hero() {
           src="/hero/hero-light-desktop.jpg"
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 -z-20 size-full object-cover object-center"
+          className="absolute inset-0 -z-20 size-full object-cover object-center [filter:saturate(1.06)_contrast(1.03)]"
         />
       </picture>
 
       <div
-        className="absolute inset-0 -z-10 bg-gradient-to-t from-white via-white/75 to-white/10 lg:bg-gradient-to-l lg:from-white lg:via-white/55 lg:to-transparent"
+        className="absolute inset-0 -z-10 bg-gradient-to-t from-white via-white/72 to-white/5 lg:bg-gradient-to-l lg:from-white lg:via-white/42 lg:to-transparent"
         aria-hidden="true"
       />
 
