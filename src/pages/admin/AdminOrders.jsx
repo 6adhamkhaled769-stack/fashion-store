@@ -345,7 +345,7 @@ export default function AdminOrders() {
                       </div>
 
                       {hasCouponDiscount && (
-                        <div className="mt-2.5 space-y-1.5">
+                        <div className="mt-2.5 max-w-xs space-y-1.5 me-auto">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-[var(--color-text-muted)]">المجموع الفرعي</span>
                             <span>{formatPrice(order.subtotal, currency)}</span>
