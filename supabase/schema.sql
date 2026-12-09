@@ -1862,3 +1862,73 @@ create trigger trg_release_coupon_on_delete
 
 comment on function public.release_order_coupon(uuid) is
   'بتفكّ استخدام الكوبون لطلب بيتمسح: بتنقّص coupons.times_used بعدد مرات الاستخدام الفعلية.';
+
+-- =====================================================================
+-- 17) فك الكوبون عند الإلغاء — 9 ديسمبر 2026
+--     (مطبَّق على قاعدة البيانات الحية)
+-- =====================================================================
+
+-- 17) فك استخدام الكوبون عند الإلغاء، وإعادة استخدامه لو الطلب رجع شغّال
+create or replace function public.release_order_coupon_on_cancel(p_order_id uuid)
+returns void language plpgsql security definer set search_path to 'public'
+as $function$
+begin
+  with gone as (
+    delete from public.coupon_usage cu where cu.order_id = p_order_id
+    returning cu.coupon_id
+  )
+  update public.coupons c
+  set times_used = greatest(c.times_used - t.n, 0)
+  from (select coupon_id, count(*) as n from gone group by coupon_id) t
+  where c.id = t.coupon_id;
+end;
+$function$;
+
+create or replace function public.reconsume_order_coupon(p_order_id uuid)
+returns void language plpgsql security definer set search_path to 'public'
+as $function$
+declare
+  v_coupon_id uuid;
+  v_user_id uuid;
+begin
+  select c.id, o.user_id into v_coupon_id, v_user_id
+  from public.orders o join public.coupons c on c.code = o.coupon_code
+  where o.id = p_order_id;
+  if v_coupon_id is null then return; end if;
+  insert into public.coupon_usage (coupon_id, order_id, user_id)
+  values (v_coupon_id, p_order_id, v_user_id);
+  update public.coupons set times_used = times_used + 1 where id = v_coupon_id;
+end;
+$function$;
+
+create or replace function public.trg_release_coupon_on_order_cancel()
+returns trigger language plpgsql security definer set search_path to 'public'
+as $function$
+begin
+  perform public.release_order_coupon_on_cancel(old.id);
+  return new;
+end;
+$function$;
+
+create or replace function public.trg_reconsume_coupon_on_order_reactivate()
+returns trigger language plpgsql security definer set search_path to 'public'
+as $function$
+begin
+  perform public.reconsume_order_coupon(new.id);
+  return new;
+end;
+$function$;
+
+drop trigger if exists trg_release_coupon_on_cancel on public.orders;
+create trigger trg_release_coupon_on_cancel
+  after update on public.orders for each row
+  when (new.status = 'cancelled' and old.status is distinct from 'cancelled')
+  execute function public.trg_release_coupon_on_order_cancel();
+
+drop trigger if exists trg_reconsume_coupon_on_reactivate on public.orders;
+create trigger trg_reconsume_coupon_on_reactivate
+  after update on public.orders for each row
+  when (old.status = 'cancelled' and new.status is distinct from 'cancelled')
+  execute function public.trg_reconsume_coupon_on_order_reactivate();
+
+select tgname from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal order by tgname;

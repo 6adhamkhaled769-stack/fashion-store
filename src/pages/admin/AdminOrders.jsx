@@ -165,7 +165,7 @@ export default function AdminOrders() {
    */
   function deleteConsequences(order) {
     if (order.status === 'cancelled') {
-      return 'المخزون اترجّع وقت الإلغاء، فمش هيتغيّر تاني. استخدام الكوبون (لو كان فيه) هيتفك.'
+      return 'المخزون واستخدام الكوبون (لو كان فيه) اترجّعوا وقت الإلغاء، فمش هيتغيّروا تاني.'
     }
     if (order.status === 'shipped' || order.status === 'delivered') {
       return 'الطلب اتشحن/اتسلّم، يعني البضاعة خرجت من المخزن — فالمخزون مش هيرجع. استخدام الكوبون هيتفك.'
