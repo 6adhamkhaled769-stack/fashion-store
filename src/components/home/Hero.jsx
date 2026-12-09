@@ -21,11 +21,37 @@ export default function Hero() {
     <section className="border-b border-[var(--color-border)] bg-[var(--color-surface)]">
       <div className="grid lg:min-h-[82vh] lg:grid-cols-2">
         <picture className="order-1 block w-full lg:order-2 lg:h-full">
-          <source media="(max-width: 639px)" srcSet="/hero/hero-light-phone.jpg" />
+          <source
+            type="image/avif"
+            media="(max-width: 639px)"
+            srcSet="/hero/hero-phone-480.avif 480w, /hero/hero-phone-780.avif 780w"
+            sizes="100vw"
+          />
+          <source
+            type="image/avif"
+            media="(min-width: 640px)"
+            srcSet="/hero/hero-desktop-1200.avif 1200w, /hero/hero-desktop-1600.avif 1600w"
+            sizes="(min-width: 1024px) 50vw, 100vw"
+          />
+          <source
+            type="image/webp"
+            media="(max-width: 639px)"
+            srcSet="/hero/hero-phone-480.webp 480w, /hero/hero-phone-780.webp 780w"
+            sizes="100vw"
+          />
+          <source
+            type="image/webp"
+            srcSet="/hero/hero-desktop-1200.webp 1200w, /hero/hero-desktop-1600.webp 1600w"
+            sizes="(min-width: 1024px) 50vw, 100vw"
+          />
           <img
             src="/hero/hero-light-desktop.jpg"
             alt=""
             aria-hidden="true"
+            width="2000"
+            height="1250"
+            fetchPriority="high"
+            decoding="async"
             className="h-[54vh] min-h-[340px] w-full object-cover object-top lg:h-full lg:min-h-[82vh] lg:object-center"
           />
         </picture>

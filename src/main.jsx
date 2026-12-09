@@ -7,6 +7,7 @@ import { StoreConfigProvider } from '@/context/StoreConfigContext'
 import { AuthProvider } from '@/context/AuthContext'
 import { CartProvider } from '@/context/CartContext'
 import { WishlistProvider } from '@/context/WishlistContext'
+import './styles/fonts.css'
 import './index.css'
 
 createRoot(document.getElementById('root')).render(
