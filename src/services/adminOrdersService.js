@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabaseClient'
 const ADMIN_ORDER_SELECT = `
   id, order_number, customer_name, phone, email, address, city, notes, status,
   payment_method, payment_status, transfer_reference, transfer_receipt_path,
-  subtotal, discount_amount, shipping_fee, total, created_at,
+  subtotal, discount_amount, coupon_code, shipping_fee, total, created_at,
   order_items ( id, product_name, size, color_name, unit_price, quantity, line_total )
 `
 
