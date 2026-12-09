@@ -8,9 +8,9 @@ import { useStoreConfig } from '@/context/StoreConfigContext'
  * 85% من طول الشاشة على الديسكتوب و60% على الموبايل، والنص الكبير فوق
  * الناحية الغامقة (يمين الشاشة في RTL)، وفوقه زرارين pill.
  *
- * الصورة: Unsplash — SAJAD FI (@sajadfi)
- * https://unsplash.com/photos/man-standing-in-front-of-white-fogs-GMcTvkKlr-I
- * رخصة Unsplash: استخدام تجاري مسموح، والإسناد مش إلزامي (مسجّل في CREDITS.md).
+ * الصورة: Pexels — Badita Vasile
+ * https://www.pexels.com/photo/30130736/
+ * رخصة Pexels: استخدام تجاري مسموح، والإسناد مش إلزامي (مسجّل في CREDITS.md).
  * الصورة محفوظة عندنا في /hero بدل hotlink.
  *
  * التاجلاين بييجي من store_settings، فتبديله بيحصل من صفحة الإعدادات
