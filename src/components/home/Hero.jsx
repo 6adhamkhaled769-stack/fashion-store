@@ -48,7 +48,11 @@ export default function Hero() {
             height="1250"
             fetchPriority="high"
             decoding="async"
-            className="h-[54vh] min-h-[340px] w-full object-cover object-top lg:h-full lg:min-h-[82vh] lg:object-center"
+            className={
+              heroVariant && heroVariant !== 'b'
+                ? 'h-[54vh] min-h-[340px] w-full object-contain lg:h-full lg:min-h-[82vh]'
+                : 'h-[54vh] min-h-[340px] w-full object-cover object-top lg:h-full lg:min-h-[82vh] lg:object-center'
+            }
           />
         </picture>
 
