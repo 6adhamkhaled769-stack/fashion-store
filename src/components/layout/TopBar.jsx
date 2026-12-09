@@ -14,7 +14,7 @@ export default function TopBar() {
   if (!announcement) return null
 
   return (
-    <div className="bg-[var(--color-primary)] text-[var(--color-primary-foreground)]">
+    <div className="border-b border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]">
       <Container className="flex h-9 items-center justify-between gap-4 text-xs">
         <p className="truncate">{announcement}</p>
 

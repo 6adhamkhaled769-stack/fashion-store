@@ -66,6 +66,9 @@ export function StoreConfigProvider({ children }) {
   // حقن ألوان المتجر كمتغيرات CSS في وقت التشغيل، حتى تنعكس فورًا
   // على كل مكان يستخدم var(--color-primary) / var(--color-secondary)
   // بدون الحاجة لإعادة بناء (rebuild) المشروع عند تغييرها من لوحة التحكم.
+  // ألوان الهوية بتيجي من store_settings (لوحة التحكم) وبتتحقن على الـCSS.
+  // البالِت الافتراضي في index.css مطابق للقيم الحالية في الداتابيز
+  // (كونياك #b5652b أساسي + حبر #16241d ثانوي)، فأي تعديل من الأدمن بيسري فورًا.
   useEffect(() => {
     const root = document.documentElement
     if (storeConfig.colors?.primary) {

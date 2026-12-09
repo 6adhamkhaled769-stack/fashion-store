@@ -16,22 +16,25 @@
   ============================================================
 */
 :root {
-  /* Ink — أساسي: للأزرار الرئيسية، الهيدر/الفوتر، النصوص القوية */
-  --color-primary: #16241d;
-  --color-primary-foreground: #f7f5f0;
+  /* Ink — لون النصوص القوية والتفاصيل، مش خلفية */
+  --color-ink: #16241d;
 
-  /* Cognac — اللون المميز: عروض، badges، hover، عناصر تفاعلية بارزة */
-  --color-secondary: #9f5320;
+  /* Cognac — اللون الأساسي: الأزرار، الشريط العلوي، العناصر التفاعلية */
+  --color-primary: #b5652b;
+  --color-primary-foreground: #ffffff;
+
+  /* Ink غامق — للأزرار الثانوية والتفاصيل */
+  --color-secondary: #16241d;
   --color-secondary-foreground: #ffffff;
 
-  /* الخلفيات */
-  --color-bg: #fbfaf7;
-  --color-surface: #f1eee6;
-  --color-border: #e3ddcf;
+  /* الخلفيات — فاتحة ومفتوحة */
+  --color-bg: #ffffff;
+  --color-surface: #f8f5ef;
+  --color-border: #ebe5da;
 
   /* النصوص */
-  --color-text: #17201b;
-  --color-text-muted: #6b6459;
+  --color-text: #1b1a17;
+  --color-text-muted: #7a7368;
 
   /* حالات */
   --color-success: #3f7d58;

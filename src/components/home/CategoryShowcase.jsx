@@ -47,7 +47,7 @@ export default function CategoryShowcase() {
                 <Link
                   key={category.id}
                   to={`/products?category=${category.slug}`}
-                  className="group relative block aspect-[3/4] overflow-hidden rounded-[var(--radius-md)]"
+                  className="group relative block aspect-[3/4] overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white"
                 >
                   <ImageWithFallback
                     src={category.image}
@@ -55,8 +55,8 @@ export default function CategoryShowcase() {
                     className="h-full w-full"
                     imgClassName="transition-transform duration-500 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-primary)]/70 via-transparent to-transparent" />
-                  <span className="absolute bottom-4 start-4 font-[var(--font-heading)] text-lg font-semibold text-[var(--color-primary-foreground)] sm:text-xl">
+                  <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white/95 to-transparent" />
+                  <span className="absolute bottom-3 start-3 font-[var(--font-heading)] text-base font-semibold text-[var(--color-text)] sm:text-lg">
                     {category.name}
                   </span>
                 </Link>

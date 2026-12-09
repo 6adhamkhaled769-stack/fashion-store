@@ -14,8 +14,8 @@ export default function CategoryTabs({ categories, activeSlug }) {
         className={cn(
           'shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors',
           !activeSlug
-            ? 'border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)]'
-            : 'border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-text)]'
+            ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-primary-foreground)]'
+            : 'border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]'
         )}
       >
         الكل
@@ -27,8 +27,8 @@ export default function CategoryTabs({ categories, activeSlug }) {
           className={cn(
             'shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors',
             activeSlug === cat.slug
-              ? 'border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)]'
-              : 'border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-text)]'
+              ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-primary-foreground)]'
+              : 'border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]'
           )}
         >
           {cat.name}

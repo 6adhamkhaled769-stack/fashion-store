@@ -57,7 +57,7 @@ export default function ProductCard({ product }) {
   }
 
   return (
-    <Link to={`/products/${slug}`} className="group block">
+    <Link to={`/products/${slug}`} className="group block overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white transition-shadow duration-300 hover:shadow-[0_12px_32px_-14px_rgba(20,18,15,0.25)]">
       <div className="relative aspect-[4/5] w-full">
         <ImageWithFallback
           src={image}
@@ -106,7 +106,7 @@ export default function ProductCard({ product }) {
         )}
       </div>
 
-      <div className="mt-3.5 space-y-1">
+      <div className="space-y-1 px-3 pb-4 pt-3">
         {category && (
           <p className="text-xs text-[var(--color-text-muted)]">{category}</p>
         )}
