@@ -1,141 +1,70 @@
-import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { formatPrice } from '@/utils/formatPrice'
 import { useStoreConfig } from '@/context/StoreConfigContext'
-import { getHeroProducts } from '@/services/productsService'
-
-const AUTOPLAY_MS = 7000
 
 /**
- * Hero — قسم الافتتاح في الصفحة الرئيسية.
+ * Hero — بانر رئيسي على نفس بنية Overstep: صورة واحدة full-bleed بتاخد
+ * 85% من طول الشاشة على الديسكتوب و60% على الموبايل، والنص الكبير فوق
+ * الناحية الغامقة (يمين الشاشة في RTL)، وفوقه زرارين pill.
  *
- * تفاعلي: خلفية القسم بالكامل تتزامن لونيًا مع لون المنتج المعروض
- * على اليمين (عبر color-mix بلون الخامة الفعلي بنسبة خفيفة فوق لون
- * خلفية المتجر)، مستوحى من نمط "hero بخلفية متحركة حسب لون المنتج"،
- * لكن بدرجات هادئة (tint) تحافظ على هوية المتجر الفاخرة بدل ألوان
- * صارخة. يتبدّل تلقائيًا كل 5 ثوانٍ، ويتوقف التبديل التلقائي عند أي
- * تفاعل يدوي من الزائر أو عند تمرير الماوس فوقه.
+ * الصورة: Pexels — cottonbro studio
+ * https://www.pexels.com/photo/6626749/
+ * رخصة Pexels: استخدام تجاري مسموح، والإسناد مش إلزامي (مسجّل في CREDITS.md).
+ * الصورة محفوظة عندنا في /hero بدل hotlink.
  *
- * منتجات الـ Hero تُجلَب فعليًا من Supabase عبر getHeroProducts —
- * PHASE 9B. نص الـ Hero التسويقي (العنوان/الوصف) بقى مأخوذًا فعليًا
- * من إعدادات المتجر (tagline/description في store_settings، PHASE
- * 15) بدل نص ثابت في الكود — إصلاح PHASE 18 (كان قبل كده hardcoded
- * ولا يتغيّر حتى لو الأدمن بدّل بيانات المتجر بالكامل لعميل تاني).
+ * التاجلاين بييجي من store_settings، فتبديله بيحصل من صفحة الإعدادات
+ * من غير أي تعديل كود. عرض العمود محدود عشان يتكسر سطرين طبيعيين عند "…".
  */
 export default function Hero() {
-  const { tagline, description, currency } = useStoreConfig()
-  const [heroProducts, setHeroProducts] = useState([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [activeIndex, setActiveIndex] = useState(0)
-  const [isPaused, setIsPaused] = useState(false)
-  const timerRef = useRef(null)
-
-  useEffect(() => {
-    let cancelled = false
-    getHeroProducts(4).then((res) => {
-      if (!cancelled) {
-        setHeroProducts(res)
-        setIsLoading(false)
-      }
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  const variant = heroProducts[activeIndex]
-
-  useEffect(() => {
-    if (isPaused || heroProducts.length < 2) return undefined
-    timerRef.current = setInterval(() => {
-      setActiveIndex((i) => (i + 1) % heroProducts.length)
-    }, AUTOPLAY_MS)
-    return () => clearInterval(timerRef.current)
-  }, [isPaused, heroProducts.length])
-
-  function goPrev() {
-    setActiveIndex((i) => (i - 1 + heroProducts.length) % heroProducts.length)
-    setIsPaused(true)
-  }
-  function goNext() {
-    setActiveIndex((i) => (i + 1) % heroProducts.length)
-    setIsPaused(true)
-  }
-
-  const eyebrow = 'مجموعتنا المختارة'
-  const ctaPrimary = { label: 'تسوّقوا المجموعة', to: '/products' }
+  const { tagline } = useStoreConfig()
 
   return (
-    <section
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      className="relative isolate overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-primary)]"
-    >
-      {/* صورة الخلفية — بتتبدّل بنعومة مع كل منتج */}
-      {!isLoading && variant && (
+    <section className="relative isolate flex min-h-[60vh] items-end overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-primary)] lg:min-h-[85vh] lg:items-center">
+      <picture>
+        <source media="(max-width: 639px)" srcSet="/hero/hero-phone.jpg" />
         <img
-          key={variant.id}
-          src={variant.image}
+          src="/hero/hero-desktop.jpg"
           alt=""
-          className="absolute inset-0 -z-20 size-full animate-[fadeIn_0.7s_ease-out] object-cover object-[center_25%]"
+          aria-hidden="true"
+          className="absolute inset-0 -z-20 size-full object-cover object-center"
         />
-      )}
-      {/* طبقة تعتيم لقراءة النص (أغمق ناحية النص) */}
+      </picture>
+
       <div
-        className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/35 to-black/20 lg:bg-gradient-to-l lg:from-black/70 lg:via-black/35 lg:to-transparent"
+        className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/65 to-black/35 lg:bg-gradient-to-l lg:from-black/90 lg:via-black/50 lg:to-transparent"
         aria-hidden="true"
       />
 
-      <Container className="flex min-h-[30rem] items-end py-12 lg:min-h-[34rem] lg:items-center lg:py-16">
-        <div className="max-w-xl text-white">
-          <p className="mb-4 text-xs font-medium text-white/80">
-            {eyebrow}
-          </p>
-          <h1 className="font-[var(--font-heading)] text-4xl font-semibold leading-[1.15] sm:text-5xl lg:text-[3.25rem]">
+      <Container className="relative flex py-14 lg:py-0">
+        <div className="flex max-w-xl flex-col items-start text-white lg:max-w-3xl">
+          <span className="mb-6 inline-flex items-center rounded-full border border-white/40 px-4 py-1 text-xs tracking-widest text-white/90">
+            جديد
+          </span>
+
+          <h1 className="font-[var(--font-heading)] text-[2.25rem] font-bold leading-[1.05] sm:text-5xl lg:text-6xl xl:text-[5.5rem]">
             {tagline}
           </h1>
-          <p className="mt-5 max-w-md text-base leading-relaxed text-white/85">{description}</p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Button as={Link} to={ctaPrimary.to} size="lg" className="!bg-white !text-[var(--color-primary)] hover:!bg-white/90">
-              {ctaPrimary.label}
+          <div className="mt-9 flex flex-wrap items-center gap-3">
+            <Button
+              as={Link}
+              to="/products"
+              size="lg"
+              className="!rounded-full !bg-white !text-[var(--color-primary)] hover:!bg-white/90"
+            >
+              تسوّقوا المجموعة
+            </Button>
+            <Button
+              as={Link}
+              to="/products?sort=newest"
+              size="lg"
+              variant="ghost"
+              className="!rounded-full !border !border-white/70 !text-white hover:!bg-white/10 hover:!text-white"
+            >
+              وصل حديثًا
             </Button>
           </div>
-
-          {variant && (
-            <p className="mt-6 text-xs text-white/70">
-              {variant.colorLabel} — {variant.name} · {formatPrice(variant.price, currency)}
-            </p>
-          )}
-
-          {heroProducts.length > 1 && (
-            <div className="mt-5 flex items-center gap-4">
-              <button type="button" onClick={goPrev} aria-label="السابق" className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur hover:bg-white/25">
-                <ChevronRight className="size-5" />
-              </button>
-              <div className="flex items-center gap-2">
-                {heroProducts.map((v, i) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveIndex(i)
-                      setIsPaused(true)
-                    }}
-                    aria-label={v.name}
-                    aria-pressed={i === activeIndex}
-                    className={`h-1.5 rounded-full transition-all ${i === activeIndex ? 'w-6 bg-white' : 'w-1.5 bg-white/50'}`}
-                  />
-                ))}
-              </div>
-              <button type="button" onClick={goNext} aria-label="التالي" className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur hover:bg-white/25">
-                <ChevronLeft className="size-5" />
-              </button>
-            </div>
-          )}
         </div>
       </Container>
     </section>
