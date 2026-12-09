@@ -32,7 +32,7 @@ export default function Hero() {
       </picture>
 
       <div
-        className="absolute inset-0 -z-10 bg-gradient-to-t from-white via-white/85 to-white/20 lg:bg-gradient-to-l lg:from-white lg:via-white/80 lg:to-transparent"
+        className="absolute inset-0 -z-10 bg-gradient-to-t from-white via-white/75 to-white/10 lg:bg-gradient-to-l lg:from-white lg:via-white/55 lg:to-transparent"
         aria-hidden="true"
       />
 
