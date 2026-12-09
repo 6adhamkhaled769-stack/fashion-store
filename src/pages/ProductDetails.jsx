@@ -8,6 +8,7 @@ import Badge from '@/components/ui/Badge'
 import ImageGallery from '@/components/product/ImageGallery'
 import ColorSwatches from '@/components/product/ColorSwatches'
 import SizeSelector from '@/components/product/SizeSelector'
+import SizeGuide from '@/components/product/SizeGuide'
 import QuantitySelector from '@/components/product/QuantitySelector'
 import RelatedProducts from '@/components/product/RelatedProducts'
 import Seo from '@/components/common/Seo'
@@ -276,7 +277,17 @@ export default function ProductDetails() {
             <div className="mt-6 space-y-5">
               <ColorSwatches colors={product.colors} selected={selectedColor} onSelect={setSelectedColor} />
               {!product.isDemo && (
-                <SizeSelector sizes={product.sizes} selected={selectedSize} onSelect={setSelectedSize} />
+                <div>
+                  <SizeSelector sizes={product.sizes} selected={selectedSize} onSelect={setSelectedSize} />
+                  {product.sizes?.length > 0 && (
+                    <div className="mt-2.5">
+                      <SizeGuide
+                        whatsappDigits={whatsappDigits}
+                        isBottoms={product.categorySlug === 'trousers'}
+                      />
+                    </div>
+                  )}
+                </div>
               )}
               {product.inStock && !product.isDemo && (
                 <QuantitySelector value={quantity} onChange={setQuantity} max={product.stockCount} />
