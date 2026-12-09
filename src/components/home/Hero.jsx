@@ -23,7 +23,7 @@ export default function Hero() {
   return (
     <section className="relative isolate overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-surface)]">
       {/* الخلفية: الصورة + التدرّج الكريمي */}
-      <div className="absolute inset-y-0 left-0 w-full lg:w-[68%]" aria-hidden="true">
+      <div className="absolute inset-y-0 left-0 w-full lg:w-[65%]" aria-hidden="true">
         <div className="size-full lg:[mask-image:linear-gradient(to_right,#000_70%,transparent_100%)] lg:[-webkit-mask-image:linear-gradient(to_right,#000_70%,transparent_100%)]">
         <picture>
           <source type="image/avif" media="(max-width: 639px)" srcSet="/hero/hero-phone-480.avif 480w, /hero/hero-phone-780.avif 780w" sizes="100vw" />
@@ -37,7 +37,7 @@ export default function Hero() {
             height="1250"
             fetchPriority="high"
             decoding="async"
-            className="size-full object-cover object-center contrast-[1.06] saturate-[1.04] lg:object-[50%_30%]"
+            className="size-full object-cover object-center contrast-[1.06] saturate-[1.04] lg:object-[46%_30%]"
           />
         </picture>
         </div>
@@ -46,7 +46,7 @@ export default function Hero() {
         <div className="absolute inset-0 bg-[linear-gradient(to_top,#f8f5ef_0%,rgba(248,245,239,0.96)_15%,rgba(248,245,239,0.62)_34%,rgba(248,245,239,0.16)_54%,rgba(248,245,239,0)_72%)] lg:hidden" />
 
         {/* ديسكتوب: التدرّج من اليمين (ناحية النص) للشمال */}
-        <div className="absolute inset-0 hidden bg-[linear-gradient(to_left,rgba(248,245,239,0.8)_0%,rgba(248,245,239,0.6)_16%,rgba(248,245,239,0.28)_30%,rgba(248,245,239,0.06)_44%,rgba(248,245,239,0)_56%)] lg:block" />
+        <div className="absolute inset-0 hidden bg-[linear-gradient(to_left,rgba(248,245,239,0.86)_0%,rgba(248,245,239,0.66)_18%,rgba(248,245,239,0.34)_32%,rgba(248,245,239,0.1)_46%,rgba(248,245,239,0)_58%)] lg:block" />
       </div>
 
       <Container className="relative flex min-h-[86svh] items-end pb-12 pt-32 lg:min-h-[78vh] lg:items-center lg:py-24">
