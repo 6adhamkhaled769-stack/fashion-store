@@ -9,6 +9,7 @@ import { useCart } from '@/context/CartContext'
 import { useAuth } from '@/context/AuthContext'
 import { useStoreConfig } from '@/context/StoreConfigContext'
 import { createOrder, uploadTransferReceipt } from '@/services/ordersService'
+import { findCouponByCode } from '@/services/productsService'
 import { EGYPT_GOVERNORATES } from '@/lib/egyptGovernorates'
 import { isTransferMethod } from '@/lib/paymentMethods'
 import { formatPrice } from '@/utils/formatPrice'
@@ -50,6 +51,10 @@ export default function Checkout() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [placedOrder, setPlacedOrder] = useState(null)
   const [isLocating, setIsLocating] = useState(false)
+  const [couponInput, setCouponInput] = useState('')
+  const [appliedCoupon, setAppliedCoupon] = useState(null)
+  const [couponError, setCouponError] = useState(null)
+  const [isApplyingCoupon, setIsApplyingCoupon] = useState(false)
 
   // خيارات الدفع بالتحويل تظهر فقط عند تفعيلها وملء بياناتها من لوحة التحكم
   const walletName = transfer?.walletName || 'المحفظة الإلكترونية'
@@ -65,7 +70,45 @@ export default function Checkout() {
 
   // الشحن بيتحدد حسب المحافظة المختارة — قبل ما يختارها مفيش رقم شحن بعد
   const governorateShipping = getShippingFee(form.governorate)
-  const total = subtotal + (governorateShipping ?? 0)
+  const discount = appliedCoupon?.discount ?? 0
+  const total = Math.max(subtotal - discount, 0) + (governorateShipping ?? 0)
+
+  /**
+   * تطبيق الكود هنا للمعاينة بس (عشان العميل يشوف الخصم قبل ما يطلب).
+   * الحساب النهائي والتحقق الحقيقي بيحصلوا في قاعدة البيانات وقت
+   * إنشاء الطلب — لو الكود اتغيّر أو انتهى، الطلب بيترفض برسالة واضحة.
+   */
+  async function handleApplyCoupon() {
+    const code = couponInput.trim().toUpperCase()
+    if (!code) return
+    setCouponError(null)
+    setIsApplyingCoupon(true)
+    try {
+      const coupon = await findCouponByCode(code)
+      if (!coupon) throw new Error('كود الخصم غير صحيح')
+      if (coupon.min_order_amount && subtotal < Number(coupon.min_order_amount)) {
+        throw new Error(`الكود يحتاج طلب بقيمة ${Number(coupon.min_order_amount)} ج.م أو أكثر`)
+      }
+      const value = Number(coupon.value) || 0
+      const amount =
+        coupon.type === 'percentage'
+          ? Math.round(subtotal * Math.min(value, 100)) / 100
+          : Math.min(value, subtotal)
+      setAppliedCoupon({ code: coupon.code, discount: Math.round(amount * 100) / 100 })
+      setCouponInput(coupon.code)
+    } catch (err) {
+      setAppliedCoupon(null)
+      setCouponError(err.message)
+    } finally {
+      setIsApplyingCoupon(false)
+    }
+  }
+
+  function handleRemoveCoupon() {
+    setAppliedCoupon(null)
+    setCouponInput('')
+    setCouponError(null)
+  }
 
   function updateField(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }))
@@ -150,6 +193,7 @@ export default function Checkout() {
       }
 
       const order = await createOrder({
+        couponCode: appliedCoupon?.code,
         customer: form,
         items,
         paymentMethod,
@@ -456,6 +500,12 @@ export default function Checkout() {
                   <span>- {formatPrice(totalSavings, currency)}</span>
                 </div>
               )}
+              {discount > 0 && (
+                <div className="flex items-center justify-between text-[var(--color-success)]">
+                  <span>خصم ({appliedCoupon.code})</span>
+                  <span>- {formatPrice(discount, currency)}</span>
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <span className="text-[var(--color-text-muted)]">الشحن</span>
                 <span>
@@ -464,6 +514,42 @@ export default function Checkout() {
                     : formatPrice(governorateShipping, currency)}
                 </span>
               </div>
+            </div>
+
+            <div className="mt-4 border-t border-[var(--color-border)] pt-4">
+              <label htmlFor="coupon" className="mb-1.5 block text-sm font-medium">كود الخصم</label>
+              <div className="flex gap-2">
+                <input
+                  id="coupon"
+                  dir="ltr"
+                  value={couponInput}
+                  onChange={(e) => { setCouponInput(e.target.value); setCouponError(null) }}
+                  placeholder="مثال: WELCOME10"
+                  className="h-10 w-full rounded-[3px] border border-[var(--color-border)] bg-transparent px-3 text-sm outline-none focus-visible:border-[var(--color-secondary)]"
+                />
+                {appliedCoupon ? (
+                  <button
+                    type="button"
+                    onClick={handleRemoveCoupon}
+                    className="h-10 shrink-0 rounded-[3px] border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-danger)]"
+                  >
+                    إزالة
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleApplyCoupon}
+                    disabled={isApplyingCoupon || !couponInput.trim()}
+                    className="h-10 shrink-0 rounded-[3px] border border-[var(--color-border)] px-3 text-xs font-medium hover:border-[var(--color-text)] disabled:opacity-50"
+                  >
+                    {isApplyingCoupon ? 'جارٍ التحقق...' : 'تطبيق'}
+                  </button>
+                )}
+              </div>
+              {couponError && <p className="mt-1.5 text-xs text-[var(--color-danger)]">{couponError}</p>}
+              {appliedCoupon && (
+                <p className="mt-1.5 text-xs text-[var(--color-success)]">تم تطبيق كود {appliedCoupon.code}</p>
+              )}
             </div>
 
             <div className="mt-4 flex items-center justify-between border-t border-[var(--color-border)] pt-4 text-base font-semibold">

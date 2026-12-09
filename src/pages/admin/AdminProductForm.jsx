@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -24,6 +24,7 @@ const EMPTY_FORM = {
   isFeatured: false,
   isNew: false,
   isActive: true,
+  isDemo: false,
 }
 
 /**
@@ -74,6 +75,7 @@ export default function AdminProductForm() {
           isFeatured: data.is_featured,
           isNew: data.is_new,
           isActive: data.is_active,
+          isDemo: Boolean(data.is_demo),
         })
         setSlugEdited(true)
         setVariants(
@@ -94,6 +96,17 @@ export default function AdminProductForm() {
       cancelled = true
     }
   }, [id, isEditMode])
+
+  // ألوان المنتج بتيجي من صفوف المتغيّرات، وهي اللي بتُعرض كخيارات
+  // لربط كل صورة بلونها في محرّر الصور (بدون أي تخمين).
+  const colorOptions = useMemo(() => {
+    const seen = new Map()
+    variants.forEach((v) => {
+      const name = (v.colorName ?? '').trim()
+      if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name)
+    })
+    return [...seen.values()]
+  }, [variants])
 
   function updateField(field, value) {
     setForm((prev) => {
@@ -133,6 +146,7 @@ export default function AdminProductForm() {
           is_featured: form.isFeatured,
           is_new: form.isNew,
           is_active: form.isActive,
+          is_demo: form.isDemo,
         },
         variants,
       })
@@ -242,7 +256,7 @@ export default function AdminProductForm() {
         </div>
 
         {isEditMode ? (
-          <ImagesEditor productId={id} images={images} onChange={setImages} />
+          <ImagesEditor productId={id} images={images} onChange={setImages} colors={colorOptions} />
         ) : (
           <p className="rounded-[var(--radius-sm)] border border-dashed border-[var(--color-border)] p-4 text-center text-xs text-[var(--color-text-muted)]">
             احفظي بيانات المنتج الأساسية أولًا، وبعدها هتقدري تضيفي الصور.
@@ -266,6 +280,10 @@ export default function AdminProductForm() {
           <label className="flex items-center gap-2.5 text-sm">
             <Toggle checked={form.isNew} onChange={(v) => updateField('isNew', v)} label="جديد" />
             وسم "جديد"
+          </label>
+          <label className="flex items-center gap-2.5 text-sm">
+            <Toggle checked={form.isDemo} onChange={(v) => updateField('isDemo', v)} label="تجريبي" />
+            منتج تجريبي (بيظهر بوسم "تجريبي" ومينفعش يتطلب)
           </label>
         </div>
 

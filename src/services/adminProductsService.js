@@ -92,7 +92,7 @@ export async function getProductForEdit(id) {
     .from('products')
     .select(`
       id, slug, name, description, category_id, price, old_price,
-      is_featured, is_new, is_best_seller, is_active,
+      is_featured, is_new, is_best_seller, is_active, is_demo,
       product_variants ( id, size, color_name, color_hex, sku, stock ),
       product_images ( id, url, sort_order )
     `)

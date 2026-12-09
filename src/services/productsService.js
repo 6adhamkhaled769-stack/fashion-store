@@ -12,16 +12,16 @@ import { supabase } from '@/lib/supabaseClient'
  */
 
 const CARD_SELECT = `
-  id, slug, name, price, old_price, is_new, is_featured, is_best_seller, created_at,
+  id, slug, name, price, old_price, is_new, is_featured, is_best_seller, is_demo, created_at,
   category:categories ( name, slug ),
   product_images ( url, sort_order ),
   product_variants ( stock )
 `
 
 const DETAIL_SELECT = `
-  id, slug, name, description, price, old_price, is_new, created_at,
+  id, slug, name, description, price, old_price, is_new, is_demo, created_at,
   category:categories ( name, slug ),
-  product_images ( url, sort_order ),
+  product_images ( url, sort_order, color_name ),
   product_variants ( id, size, color_name, color_hex, stock )
 `
 
@@ -51,6 +51,7 @@ function mapRowToCardProduct(row) {
     isNew: row.is_new,
     isFeatured: row.is_featured,
     isBestSeller: row.is_best_seller,
+    isDemo: Boolean(row.is_demo),
     inStock: totalStock(row.product_variants) > 0,
     createdAt: row.created_at,
   }
@@ -58,7 +59,19 @@ function mapRowToCardProduct(row) {
 
 /** يحوّل صف Supabase الكامل إلى شكل صفحة تفاصيل المنتج. */
 function mapRowToDetailProduct(row) {
-  const images = sortedImages(row.product_images).map((i) => i.url)
+  const imageRows = sortedImages(row.product_images)
+  const images = imageRows.map((i) => i.url)
+
+  // صور كل لون: مفتاحها اسم اللون (حروف صغيرة، من غير مسافات زايدة).
+  // الصور اللي من غير لون مش بتدخل هنا — دي بتظهر مع كل الألوان في
+  // صفحة المنتج. مفيش أي استنتاج للون من الرابط أو اسم الملف.
+  const imagesByColor = {}
+  imageRows.forEach((img) => {
+    const key = (img.color_name ?? '').trim().toLowerCase()
+    if (!key) return
+    if (!imagesByColor[key]) imagesByColor[key] = []
+    imagesByColor[key].push(img.url)
+  })
   const variants = row.product_variants ?? []
   const sizes = [...new Set(variants.map((v) => v.size).filter(Boolean))]
 
@@ -81,7 +94,9 @@ function mapRowToDetailProduct(row) {
     oldPrice: row.old_price ? Number(row.old_price) : null,
     isNew: row.is_new,
     images: images.length ? images : [null],
+    imagesByColor,
     description: row.description ?? '',
+    isDemo: Boolean(row.is_demo),
     colors: [...colorsMap.values()],
     sizes,
     // القائمة الخام — تُستخدَم لتحديد variantId الدقيق (مقاس+لون
@@ -446,5 +461,27 @@ export async function getActivePromoCoupon() {
     console.warn('[productsService] تعذّر جلب كوبون العروض:', error.message)
     return null
   }
+  return data
+}
+
+/**
+ * findCouponByCode — كوبون نشط بالكود، للتحقق المبدئي في صفحة الدفع
+ * (معاينة الخصم قبل الطلب). التحقق النهائي وحساب الخصم بيحصلوا في
+ * قاعدة البيانات وقت إنشاء الطلب، فالتعديل في المتصفح ميفيدش.
+ */
+export async function findCouponByCode(code) {
+  const clean = (code ?? '').trim().toUpperCase()
+  if (!clean) return null
+
+  const { data, error } = await supabase
+    .from('coupons')
+    .select('code, type, value, min_order_amount, usage_limit, times_used, expires_at, is_active')
+    .eq('code', clean)
+    .maybeSingle()
+
+  if (error || !data) return null
+  if (!data.is_active) return null
+  if (data.expires_at && new Date(data.expires_at) < new Date()) return null
+  if (data.usage_limit != null && (data.times_used ?? 0) >= data.usage_limit) return null
   return data
 }

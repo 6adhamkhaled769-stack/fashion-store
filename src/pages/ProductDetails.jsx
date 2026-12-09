@@ -8,6 +8,7 @@ import Badge from '@/components/ui/Badge'
 import ImageGallery from '@/components/product/ImageGallery'
 import ColorSwatches from '@/components/product/ColorSwatches'
 import SizeSelector from '@/components/product/SizeSelector'
+import SizeGuide from '@/components/product/SizeGuide'
 import QuantitySelector from '@/components/product/QuantitySelector'
 import RelatedProducts from '@/components/product/RelatedProducts'
 import Seo from '@/components/common/Seo'
@@ -71,6 +72,8 @@ export default function ProductDetails() {
   }, [slug, retryKey])
 
   async function handleAddToCart() {
+    // المنتجات التجريبية مالهاش طلب: مفيش أوردر بيتعمل لحاجة مش موجودة
+    if (product.isDemo) return
     if (product.sizes?.length && !selectedSize) {
       toast.error('من فضلك اختاروا المقاس أولًا')
       return
@@ -152,6 +155,19 @@ export default function ProductDetails() {
     )
   }
 
+  // صور المعرض حسب اللون المختار: صور اللون بتيجي الأول، وبعدها باقي
+  // صور المنتج (اللي من غير لون). لو اللون مالوش صور مربوطة، المعرض
+  // بيفضل زي ما هو. الاختيار ده بيتمدّد على color_name المضبوط من
+  // لوحة التحكم بس — مفيش تخمين من اسم الملف أو شكل الصورة.
+  const galleryImages = (() => {
+    const all = product.images ?? []
+    const key = selectedColor?.name?.trim().toLowerCase()
+    if (!key) return all
+    const tagged = product.imagesByColor?.[key] ?? []
+    if (!tagged.length) return all
+    return [...tagged, ...all.filter((url) => !tagged.includes(url))]
+  })()
+
   const discountPercent =
     product.oldPrice && product.oldPrice > product.price
       ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
@@ -167,12 +183,12 @@ export default function ProductDetails() {
           </div>
           <Button
             size="md"
-            disabled={!product.inStock}
+            disabled={!product.inStock || product.isDemo}
             isLoading={isAdding}
             onClick={handleAddToCart}
             className="shrink-0"
           >
-            {product.inStock ? 'أضيفوا للسلة' : 'نفدت الكمية'}
+            {product.isDemo ? 'قريبًا' : product.inStock ? 'أضيفوا للسلة' : 'نفدت الكمية'}
           </Button>
         </div>
       </div>
@@ -213,13 +229,20 @@ export default function ProductDetails() {
         </nav>
 
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
-          <ImageGallery images={product.images} alt={product.name} />
+          <ImageGallery
+            key={selectedColor?.name ?? 'all-colours'}
+            images={galleryImages}
+            alt={product.name}
+          />
 
           <div className="w-full">
             <p className="text-xs text-[var(--color-text-muted)]">{product.category}</p>
-            <h1 className="mt-1 font-[var(--font-heading)] text-2xl font-semibold sm:text-3xl">
-              {product.name}
-            </h1>
+            <div className="mt-1 flex flex-wrap items-center gap-2.5">
+              <h1 className="font-[var(--font-heading)] text-2xl font-semibold sm:text-3xl">
+                {product.name}
+              </h1>
+              {product.isDemo && <Badge tone="muted">تجريبي</Badge>}
+            </div>
 
             <div className="mt-4 flex items-center gap-2.5">
               <span className="tnum text-xl font-semibold">{formatPrice(product.price, currency)}</span>
@@ -231,15 +254,21 @@ export default function ProductDetails() {
               {discountPercent && <Badge tone="accent">خصم {discountPercent}٪</Badge>}
             </div>
 
-            <p
-              className={
-                product.inStock
-                  ? 'mt-2 text-sm font-medium text-[var(--color-success)]'
-                  : 'mt-2 text-sm font-medium text-[var(--color-danger)]'
-              }
-            >
-              {product.inStock ? `متوفر (${product.stockCount} قطعة متبقية)` : 'نفدت الكمية'}
-            </p>
+            {product.isDemo ? (
+              <p className="mt-2 text-sm font-medium text-[var(--color-text-muted)]">
+                قطعة تجريبية للعرض — مش متاحة للطلب دلوقتي
+              </p>
+            ) : (
+              <p
+                className={
+                  product.inStock
+                    ? 'mt-2 text-sm font-medium text-[var(--color-success)]'
+                    : 'mt-2 text-sm font-medium text-[var(--color-danger)]'
+                }
+              >
+                {product.inStock ? `متوفر (${product.stockCount} قطعة متبقية)` : 'نفدت الكمية'}
+              </p>
+            )}
 
             <p className="mt-5 text-sm leading-relaxed text-[var(--color-text-muted)]">
               {product.description}
@@ -247,8 +276,20 @@ export default function ProductDetails() {
 
             <div className="mt-6 space-y-5">
               <ColorSwatches colors={product.colors} selected={selectedColor} onSelect={setSelectedColor} />
-              <SizeSelector sizes={product.sizes} selected={selectedSize} onSelect={setSelectedSize} />
-              {product.inStock && (
+              {!product.isDemo && (
+                <div>
+                  <SizeSelector sizes={product.sizes} selected={selectedSize} onSelect={setSelectedSize} />
+                  {product.sizes?.length > 0 && (
+                    <div className="mt-2.5">
+                      <SizeGuide
+                        whatsappDigits={whatsappDigits}
+                        isBottoms={product.categorySlug === 'trousers'}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+              {product.inStock && !product.isDemo && (
                 <QuantitySelector value={quantity} onChange={setQuantity} max={product.stockCount} />
               )}
             </div>
@@ -257,13 +298,13 @@ export default function ProductDetails() {
               <Button
                 variant="primary"
                 size="lg"
-                disabled={!product.inStock}
+                disabled={!product.inStock || product.isDemo}
                 isLoading={isAdding}
                 onClick={handleAddToCart}
                 className="flex-1"
               >
                 <ShoppingBag className="size-4" strokeWidth={1.8} />
-                {product.inStock ? 'الإضافة للسلة' : 'نفدت الكمية'}
+                {product.isDemo ? 'قريبًا' : product.inStock ? 'الإضافة للسلة' : 'نفدت الكمية'}
               </Button>
               <Button
                 variant="outline"
