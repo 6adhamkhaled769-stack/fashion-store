@@ -66,18 +66,18 @@ export function StoreConfigProvider({ children }) {
   // حقن ألوان المتجر كمتغيرات CSS في وقت التشغيل، حتى تنعكس فورًا
   // على كل مكان يستخدم var(--color-primary) / var(--color-secondary)
   // بدون الحاجة لإعادة بناء (rebuild) المشروع عند تغييرها من لوحة التحكم.
-  // الثيم الفاتح: ألوان الهوية بقت محسومة في index.css (كونياك + حبر)،
-  // فمش بنحقن ألوان store_settings فوقها عشان ما ترجّعش المتجر غامق تاني.
-  // لو حبيت ترجّع التحكم من لوحة التحكم، شيل التعليق عن البلوك ده.
-  // useEffect(() => {
-  //   const root = document.documentElement
-  //   if (storeConfig.colors?.primary) {
-  //     root.style.setProperty('--color-primary', storeConfig.colors.primary)
-  //   }
-  //   if (storeConfig.colors?.secondary) {
-  //     root.style.setProperty('--color-secondary', storeConfig.colors.secondary)
-  //   }
-  // }, [storeConfig.colors])
+  // ألوان الهوية بتيجي من store_settings (لوحة التحكم) وبتتحقن على الـCSS.
+  // البالِت الافتراضي في index.css مطابق للقيم الحالية في الداتابيز
+  // (كونياك #b5652b أساسي + حبر #16241d ثانوي)، فأي تعديل من الأدمن بيسري فورًا.
+  useEffect(() => {
+    const root = document.documentElement
+    if (storeConfig.colors?.primary) {
+      root.style.setProperty('--color-primary', storeConfig.colors.primary)
+    }
+    if (storeConfig.colors?.secondary) {
+      root.style.setProperty('--color-secondary', storeConfig.colors.secondary)
+    }
+  }, [storeConfig.colors])
 
   useEffect(() => {
     if (storeConfig.name) {
