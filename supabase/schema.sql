@@ -1759,12 +1759,14 @@ as $function$
 begin
   if tg_op = 'DELETE' then
     perform public.restore_order_stock(old.id);
+    -- BEFORE DELETE: لازم return old، وإلا الحذف نفسه بيتلغى بصمت
+    return old;
   elsif new.status = 'cancelled' and old.status is distinct from 'cancelled' then
     perform public.restore_order_stock(new.id);
   elsif old.status = 'cancelled' and new.status is distinct from 'cancelled' then
     perform public.deduct_order_stock(new.id);
   end if;
-  return null;
+  return new;
 end;
 $function$;
 
@@ -1847,7 +1849,8 @@ set search_path to 'public'
 as $function$
 begin
   perform public.release_order_coupon(old.id);
-  return null;
+  -- BEFORE DELETE: return old، مش null — الـ null بيلغي الحذف (اتظبط بعد اختبار على الإنتاج)
+  return old;
 end;
 $function$;
 
