@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import { Menu, Search, Heart, ShoppingBag, User, X } from 'lucide-react'
+import { Menu, Search, Heart, ShoppingBag, User, X, Truck } from 'lucide-react'
 
 import { useStoreConfig } from '@/context/StoreConfigContext'
 import { useAuth } from '@/context/AuthContext'
@@ -82,6 +82,8 @@ export default function Header() {
             icon={User}
             label={isAuthenticated ? 'حسابي' : 'تسجيل الدخول'}
           />
+          {/* تتبّع الطلب — مدخل ظاهر في الهيدر بدل ما العميل ينزل للفوتر */}
+          <IconButton as={NavLink} to="/track" icon={Truck} label="تتبّع الطلب" />
           <IconButton as={NavLink} to="/cart" icon={ShoppingBag} label="السلة" count={cartCount} />
         </div>
       </Container>
